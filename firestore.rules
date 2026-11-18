@@ -1,0 +1,131 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================================
+    // HELPER FUNCTIONS
+    // =========================================================
+
+    // Checks if the user is authenticated via Firebase Auth
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Checks if the authenticated user's UID matches the given userId
+    function isUser(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Checks if the existing document in Firestore belongs to the authenticated user
+    function isExistingOwner() {
+      return isSignedIn() && resource.data.userId == request.auth.uid;
+    }
+
+    // Checks if the incoming new document is assigned to the authenticated user
+    function isCreatingOwnResource() {
+      return isSignedIn() && request.resource.data.userId == request.auth.uid;
+    }
+
+    // Ensures ownership is preserved and userId cannot be hijacked during updates
+    function isUpdatingOwnResource() {
+      return isExistingOwner() && request.resource.data.userId == resource.data.userId;
+    }
+
+    // Validates non-empty string with a maximum length
+    function isValidString(val, maxLen) {
+      return val is string && val.size() > 0 && val.size() <= maxLen;
+    }
+
+    // =========================================================
+    // 1. USERS COLLECTION (`users/{userId}`)
+    // =========================================================
+    match /users/{userId} {
+      allow read: if isUser(userId);
+      allow create: if isUser(userId)
+                    && request.resource.data.uid == userId;
+      allow update: if isUser(userId)
+                    && request.resource.data.uid == userId;
+      allow delete: if isUser(userId);
+    }
+
+    // =========================================================
+    // 2. BOOKS COLLECTION (`books/{bookId}`)
+    // =========================================================
+    function isValidBookPayload(data) {
+      return isValidString(data.title, 300)
+             && isValidString(data.author, 200)
+             && data.totalPages is number
+             && data.totalPages >= 1
+             && data.totalPages <= 50000
+             && data.currentPage is number
+             && data.currentPage >= 0
+             && data.currentPage <= data.totalPages
+             && data.status in ['want_to_read', 'currently_reading', 'completed', 'on_hold'];
+    }
+
+    match /books/{bookId} {
+      allow read: if isExistingOwner();
+      allow create: if isCreatingOwnResource() && isValidBookPayload(request.resource.data);
+      allow update: if isUpdatingOwnResource() && isValidBookPayload(request.resource.data);
+      allow delete: if isExistingOwner();
+    }
+
+    // =========================================================
+    // 3. READING SESSIONS COLLECTION (`readingSessions/{sessionId}`)
+    // =========================================================
+    function isValidSessionPayload(data) {
+      return isValidString(data.bookId, 150)
+             && isValidString(data.dateStr, 20)
+             && data.pagesRead is number
+             && data.pagesRead > 0
+             && data.pagesRead <= 10000
+             && data.durationMinutes is number
+             && data.durationMinutes > 0
+             && data.durationMinutes <= 1440;
+    }
+
+    match /readingSessions/{sessionId} {
+      allow read: if isExistingOwner();
+      allow create: if isCreatingOwnResource() && isValidSessionPayload(request.resource.data);
+      allow update: if isUpdatingOwnResource() && isValidSessionPayload(request.resource.data);
+      allow delete: if isExistingOwner();
+    }
+
+    // =========================================================
+    // 4. READING GOALS COLLECTION (`readingGoals/{goalId}`)
+    // =========================================================
+    function isValidGoalPayload(data) {
+      return isValidString(data.title, 250)
+             && data.metric in ['pages', 'books', 'minutes']
+             && data.targetValue is number
+             && data.targetValue > 0
+             && data.targetValue <= 1000000;
+    }
+
+    match /readingGoals/{goalId} {
+      allow read: if isExistingOwner();
+      allow create: if isCreatingOwnResource() && isValidGoalPayload(request.resource.data);
+      allow update: if isUpdatingOwnResource() && isValidGoalPayload(request.resource.data);
+      allow delete: if isExistingOwner();
+    }
+
+    // =========================================================
+    // 5. ACHIEVEMENTS COLLECTION (`achievements/{achievementId}`)
+    // =========================================================
+    match /achievements/{achievementId} {
+      allow read: if isExistingOwner();
+      allow create: if isCreatingOwnResource()
+                    && isValidString(request.resource.data.achievementKey, 100);
+      allow update: if isUpdatingOwnResource()
+                    && isValidString(request.resource.data.achievementKey, 100);
+      allow delete: if isExistingOwner();
+    }
+
+    // =========================================================
+    // DEFAULT DENY ALL OTHER PATHS
+    // =========================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
