@@ -1,353 +1,259 @@
-import { useState, useEffect, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
-import { BookOpen, Clock, FileText, Sparkles } from "lucide-react";
+import { useState } from "react";
 import Modal from "../ui/Modal";
 import InputField from "../ui/InputField";
 import Button from "../ui/Button";
 import { useAuth } from "../../context/AuthContext";
 import { useReading } from "../../context/ReadingContext";
 import { useToast } from "../../context/ToastContext";
-import {
-  createReadingSession,
-  updateReadingSession
-} from "../../services/sessionService";
+import { createReadingSession, updateReadingSession } from "../../services/sessionService";
+import { getAppliedPages } from "../../utils/sessionProgress";
 import { getTodayStr } from "../../utils/dateUtils";
+
+const STATUS_ORDER = { currently_reading: 1, want_to_read: 2, on_hold: 3, completed: 4 };
+const QUICK_PAGES = [5, 10, 20, 30];
+const QUICK_MINUTES = [15, 30, 45, 60];
+
+function SessionForm({ onClose, initialSession, defaultDateStr, defaultBookId }) {
+  const { user } = useAuth();
+  const { books, refreshReadingData } = useReading();
+  const { showToast } = useToast();
+
+  const sortedBooks = [...books].sort(
+    (a, b) => (STATUS_ORDER[a.status] || 9) - (STATUS_ORDER[b.status] || 9)
+  );
+
+  const [bookId, setBookId] = useState(
+    initialSession
+      ? initialSession.bookId || ""
+      : defaultBookId || sortedBooks[0]?.id || ""
+  );
+  const [pageNow, setPageNow] = useState("");
+  const [pagesRead, setPagesRead] = useState(String(initialSession?.pagesRead || ""));
+  const [minutes, setMinutes] = useState(String(initialSession?.durationMinutes || "30"));
+  const [dateStr, setDateStr] = useState(
+    initialSession?.dateStr || defaultDateStr || getTodayStr()
+  );
+  const [notes, setNotes] = useState(initialSession?.notes || "");
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  const book = books.find((b) => b.id === bookId) || null;
+  const total = Math.max(1, Number(book?.totalPages) || 1);
+  const current = Math.min(total, Number(book?.currentPage) || 0);
+
+  // Asking "what page are you on?" is easiest, but when editing an old entry or
+  // re-reading a finished book only a page count makes sense.
+  const askPageNow = Boolean(book) && !initialSession && current < total;
+  const pagesFromPageNow = (parseInt(pageNow, 10) || 0) - current;
+
+  const ownPages =
+    initialSession && initialSession.bookId === bookId ? getAppliedPages(initialSession) : 0;
+  const remaining = total - Math.max(0, current - ownPages);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError("");
+
+    if (askPageNow && pagesFromPageNow <= 0) {
+      setError(`You were already on page ${current}. Please enter a bigger number.`);
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const payload = {
+        bookId,
+        dateStr,
+        pagesRead: askPageNow ? pagesFromPageNow : pagesRead,
+        durationMinutes: minutes,
+        notes
+      };
+
+      if (initialSession) {
+        const oldBook = books.find((b) => b.id === initialSession.bookId) || null;
+        await updateReadingSession(initialSession.id, initialSession, payload, book, oldBook);
+        showToast({ title: "Saved", message: "Your reading was updated." });
+      } else {
+        const result = await createReadingSession(user.uid, payload, book);
+        if (result.bookCompletedNow) {
+          showToast({
+            title: "You finished the book! 🎉",
+            message: `Congratulations on reading "${book.title}".`,
+            type: "achievement",
+            duration: 6000
+          });
+        } else {
+          showToast({
+            title: "Saved. Well done!",
+            message: `+${payload.pagesRead} pages in "${book.title}".`
+          });
+        }
+      }
+
+      onClose();
+      await refreshReadingData();
+    } catch (err) {
+      setError(err.message || "Something went wrong. Please try again.");
+      setSaving(false);
+    }
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="form">
+      {error && <div className="form-error" role="alert">{error}</div>}
+
+      <InputField
+        label="Book"
+        as="select"
+        value={bookId}
+        onChange={(e) => {
+          setBookId(e.target.value);
+          setPageNow("");
+        }}
+        options={[
+          ...(book ? [] : [{ value: bookId, label: "Choose a book" }]),
+          ...sortedBooks.map((b) => ({ value: b.id, label: b.title }))
+        ]}
+      />
+
+      {askPageNow ? (
+        <div className="form-group">
+          <InputField
+            label="What page are you on now?"
+            type="number"
+            min={current + 1}
+            max={total}
+            placeholder={String(Math.min(total, current + 10))}
+            value={pageNow}
+            onChange={(e) => setPageNow(e.target.value)}
+            className="is-big"
+            autoFocus
+            required
+          />
+          <div className="form-hint" aria-live="polite">
+            {pagesFromPageNow > 0
+              ? `You read ${pagesFromPageNow} ${pagesFromPageNow === 1 ? "page" : "pages"} 👏`
+              : current > 0
+                ? `Last time you stopped on page ${current} of ${total}.`
+                : `This book has ${total} pages.`}
+          </div>
+          <div className="chips">
+            {QUICK_PAGES.filter((n) => current + n < total).map((n) => (
+              <button
+                key={n}
+                type="button"
+                className={`chip${pagesFromPageNow === n ? " is-active" : ""}`}
+                onClick={() => setPageNow(String(current + n))}
+              >
+                +{n} pages
+              </button>
+            ))}
+            <button
+              type="button"
+              className={`chip${Number(pageNow) === total ? " is-active" : ""}`}
+              onClick={() => setPageNow(String(total))}
+            >
+              I finished it!
+            </button>
+          </div>
+        </div>
+      ) : (
+        <InputField
+          label="How many pages did you read?"
+          type="number"
+          min="1"
+          max={remaining > 0 ? remaining : total}
+          value={pagesRead}
+          onChange={(e) => setPagesRead(e.target.value)}
+          className="is-big"
+          required
+        />
+      )}
+
+      <div className="form-group">
+        <InputField
+          label="How many minutes did you read?"
+          type="number"
+          min="1"
+          max="1440"
+          value={minutes}
+          onChange={(e) => setMinutes(e.target.value)}
+          required
+        />
+        <div className="chips">
+          {QUICK_MINUTES.map((n) => (
+            <button
+              key={n}
+              type="button"
+              className={`chip${Number(minutes) === n ? " is-active" : ""}`}
+              onClick={() => setMinutes(String(n))}
+            >
+              {n} min
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <details className="more" open={Boolean(initialSession || defaultDateStr)}>
+        <summary>Change date or add a note</summary>
+        <div className="more-body">
+          <InputField
+            label="Date"
+            type="date"
+            max={getTodayStr()}
+            value={dateStr}
+            onChange={(e) => setDateStr(e.target.value)}
+            required
+          />
+          <InputField
+            label="Note"
+            as="textarea"
+            rows={3}
+            placeholder="Anything you want to remember"
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+          />
+        </div>
+      </details>
+
+      <Button type="submit" size="lg" fullWidth disabled={saving}>
+        {saving ? "Saving..." : "Save"}
+      </Button>
+    </form>
+  );
+}
 
 export default function SessionModal({
   isOpen,
   onClose,
   initialSession = null,
   defaultDateStr = null,
-  defaultBookId = null
+  defaultBookId = null,
+  onAddBook = null
 }) {
-  const { user } = useAuth();
-  const { books, refreshReadingData } = useReading();
-  const { showToast } = useToast();
-  const navigate = useNavigate();
-
-  const [bookId, setBookId] = useState("");
-  const [dateStr, setDateStr] = useState(getTodayStr());
-  const [pagesRead, setPagesRead] = useState("");
-  const [durationMinutes, setDurationMinutes] = useState("30");
-  const [notes, setNotes] = useState("");
-  const [error, setError] = useState("");
-  const [saving, setSaving] = useState(false);
-
-  // Prioritize "currently_reading" books at the top of the selector
-  const sortedBooks = useMemo(() => {
-    const order = { currently_reading: 1, want_to_read: 2, on_hold: 3, completed: 4 };
-    return [...books].sort((a, b) => (order[a.status] || 9) - (order[b.status] || 9));
-  }, [books]);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    setError("");
-
-    if (initialSession) {
-      setBookId(initialSession.bookId || "");
-      setDateStr(initialSession.dateStr || getTodayStr());
-      setPagesRead(String(initialSession.pagesRead || ""));
-      setDurationMinutes(String(initialSession.durationMinutes || "30"));
-      setNotes(initialSession.notes || "");
-    } else {
-      const preferredBook =
-        defaultBookId ||
-        sortedBooks.find((b) => b.status === "currently_reading")?.id ||
-        sortedBooks[0]?.id ||
-        "";
-      setBookId(preferredBook);
-      setDateStr(defaultDateStr || getTodayStr());
-      setPagesRead("");
-      setDurationMinutes("30");
-      setNotes("");
-    }
-  }, [isOpen, initialSession, defaultDateStr, defaultBookId, sortedBooks]);
-
-  const selectedBook = useMemo(
-    () => books.find((b) => b.id === bookId) || null,
-    [books, bookId]
-  );
-
-  const remainingPages = useMemo(() => {
-    if (!selectedBook) return 0;
-    const total = Math.max(1, Number(selectedBook.totalPages) || 1);
-    const oldSessionPages = initialSession && initialSession.bookId === selectedBook.id
-      ? Number(initialSession.pagesRead) || 0
-      : 0;
-    const current = Math.max(0, (Number(selectedBook.currentPage) || 0) - oldSessionPages);
-    return Math.max(0, total - current);
-  }, [selectedBook, initialSession]);
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setError("");
-    setSaving(true);
-
-    try {
-      if (initialSession) {
-        await updateReadingSession(
-          initialSession.id,
-          initialSession,
-          { bookId, dateStr, pagesRead, durationMinutes, notes },
-          selectedBook
-        );
-        showToast({
-          title: "Session Updated",
-          message: `Updated your reading session for "${selectedBook?.title || "Book"}".`,
-          type: "success"
-        });
-      } else {
-        const result = await createReadingSession(
-          user.uid,
-          { bookId, dateStr, pagesRead, durationMinutes, notes },
-          selectedBook
-        );
-
-        if (result.bookCompletedNow) {
-          showToast({
-            title: "Book Completed! 🎉",
-            message: `Congratulations! You finished reading "${selectedBook.title}" (${result.totalPages} pages).`,
-            type: "achievement",
-            duration: 6000
-          });
-        } else {
-          showToast({
-            title: "Reading Session Logged",
-            message: `+${pagesRead} pages recorded for "${selectedBook.title}". Streak & stats updated!`,
-            type: "success"
-          });
-        }
-      }
-
-      await refreshReadingData();
-      onClose();
-    } catch (err) {
-      setError(err.message || "Failed to save reading session.");
-    } finally {
-      setSaving(false);
-    }
-  };
+  const { books, loadingData } = useReading();
 
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={initialSession ? "Edit Reading Session" : "Log Reading Session"}
-      subtitle="Record your pages read and duration to update book progress, streaks, and analytics"
-      maxWidth="540px"
+      title={initialSession ? "Edit reading" : "Add reading"}
+      maxWidth="480px"
     >
-      {books.length === 0 ? (
-        <div
-          style={{
-            textAlign: "center",
-            padding: "24px 12px",
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            gap: "14px"
-          }}
-        >
-          <div
-            style={{
-              width: "52px",
-              height: "52px",
-              borderRadius: "14px",
-              background: "rgba(160, 189, 219, 0.12)",
-              border: "1px solid rgba(160, 189, 219, 0.28)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center"
-            }}
-          >
-            <BookOpen size={24} color="#A0BDDB" />
-          </div>
-          <h4 style={{ fontSize: "1.05rem", color: "#FFFFFF" }}>No Books in Your Library Yet</h4>
-          <p style={{ fontSize: "0.88rem", color: "#94A3B8", lineHeight: 1.5 }}>
-            Please add a book to your personal library first before logging a reading session.
-          </p>
-          <Button
-            variant="primary"
-            onClick={() => {
-              onClose();
-              navigate("/library");
-            }}
-          >
-            Go to My Library
-          </Button>
+      {loadingData ? (
+        <p className="muted">Loading your books...</p>
+      ) : books.length === 0 ? (
+        <div className="form">
+          <p className="muted">First, add the book you are reading.</p>
+          {onAddBook && <Button size="lg" fullWidth onClick={onAddBook}>Add a book</Button>}
         </div>
       ) : (
-        <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-          {error && (
-            <div
-              style={{
-                padding: "11px 14px",
-                borderRadius: "10px",
-                background: "rgba(248, 113, 113, 0.12)",
-                border: "1px solid rgba(248, 113, 113, 0.3)",
-                color: "#FCA5A5",
-                fontSize: "0.85rem"
-              }}
-            >
-              {error}
-            </div>
-          )}
-
-          {/* Book Selector */}
-          <InputField
-            label="Select Book"
-            as="select"
-            value={bookId}
-            onChange={(e) => setBookId(e.target.value)}
-            options={sortedBooks.map((b) => ({
-              value: b.id,
-              label: `${b.title} (${b.currentPage || 0}/${b.totalPages}p)`
-            }))}
-            required
-          />
-
-          {/* Selected Book Live Progress Helper */}
-          {selectedBook && (
-            <div
-              style={{
-                padding: "12px 14px",
-                borderRadius: "12px",
-                background: "rgba(160, 189, 219, 0.08)",
-                border: "1px solid rgba(160, 189, 219, 0.22)",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                flexWrap: "wrap",
-                gap: "10px"
-              }}
-            >
-              <div style={{ fontSize: "0.82rem", color: "#CBD5E1" }}>
-                Progress:{" "}
-                <strong style={{ color: "#FFFFFF" }}>
-                  {selectedBook.currentPage || 0} / {selectedBook.totalPages} pages
-                </strong>{" "}
-                ({remainingPages} remaining)
-              </div>
-
-              {remainingPages > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setPagesRead(String(remainingPages))}
-                  style={{
-                    background: "rgba(160, 189, 219, 0.16)",
-                    border: "1px solid rgba(160, 189, 219, 0.35)",
-                    color: "#A0BDDB",
-                    borderRadius: "8px",
-                    padding: "4px 10px",
-                    fontSize: "0.75rem",
-                    fontWeight: 600,
-                    cursor: "pointer",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "5px"
-                  }}
-                >
-                  <Sparkles size={12} />
-                  <span>Finish Book (+{remainingPages}p)</span>
-                </button>
-              )}
-            </div>
-          )}
-
-          {/* Date, Pages Read & Duration */}
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(145px, 1fr))",
-              gap: "12px"
-            }}
-          >
-            <InputField
-              label="Session Date"
-              type="date"
-              value={dateStr}
-              onChange={(e) => setDateStr(e.target.value)}
-              required
-            />
-            <InputField
-              label="Pages Read"
-              type="number"
-              min="1"
-              max={remainingPages > 0 ? remainingPages : selectedBook?.totalPages}
-              placeholder="e.g., 25"
-              value={pagesRead}
-              onChange={(e) => setPagesRead(e.target.value)}
-              required
-            />
-            <InputField
-              label="Duration (Minutes)"
-              type="number"
-              min="1"
-              placeholder="e.g., 30"
-              value={durationMinutes}
-              onChange={(e) => setDurationMinutes(e.target.value)}
-              required
-            />
-          </div>
-
-          {/* Quick Duration Presets */}
-          <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-            <span style={{ fontSize: "0.76rem", color: "#94A3B8", display: "flex", alignItems: "center", gap: "4px" }}>
-              <Clock size={13} /> Quick duration:
-            </span>
-            {[15, 30, 45, 60, 90].map((mins) => (
-              <button
-                key={mins}
-                type="button"
-                onClick={() => setDurationMinutes(String(mins))}
-                style={{
-                  padding: "4px 10px",
-                  borderRadius: "8px",
-                  border:
-                    Number(durationMinutes) === mins
-                      ? "1px solid #A0BDDB"
-                      : "1px solid rgba(255, 255, 255, 0.08)",
-                  background:
-                    Number(durationMinutes) === mins
-                      ? "rgba(160, 189, 219, 0.2)"
-                      : "rgba(8, 8, 19, 0.6)",
-                  color: Number(durationMinutes) === mins ? "#A0BDDB" : "#94A3B8",
-                  fontSize: "0.75rem",
-                  fontWeight: 600,
-                  cursor: "pointer"
-                }}
-              >
-                {mins}m
-              </button>
-            ))}
-          </div>
-
-          {/* Optional Session Notes */}
-          <InputField
-            label="Session Notes (Optional)"
-            as="textarea"
-            rows={3}
-            placeholder="Key insights, favorite quotes, or summary of what you read today..."
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-          />
-
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "flex-end",
-              gap: "10px",
-              paddingTop: "12px",
-              borderTop: "1px solid rgba(255, 255, 255, 0.08)"
-            }}
-          >
-            <Button variant="secondary" onClick={onClose} disabled={saving}>
-              Cancel
-            </Button>
-            <Button variant="primary" type="submit" icon={FileText} disabled={saving}>
-              {saving ? "Saving..." : initialSession ? "Update Session" : "Log Session"}
-            </Button>
-          </div>
-        </form>
+        <SessionForm
+          onClose={onClose}
+          initialSession={initialSession}
+          defaultDateStr={defaultDateStr}
+          defaultBookId={defaultBookId}
+        />
       )}
     </Modal>
   );

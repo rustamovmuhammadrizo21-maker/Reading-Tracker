@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, useCallback, useMemo } from "react";
+import { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from "react";
 import {
   collection,
   query,
@@ -31,28 +31,29 @@ export function ReadingProvider({ children }) {
   const [sessions, setSessions] = useState([]);
   const [goals, setGoals] = useState([]);
   const [unlockedMap, setUnlockedMap] = useState({});
-  const [loadingData, setLoadingData] = useState(true);
+  // Which user the data above belongs to; null until the first load finishes.
+  const [loadedUid, setLoadedUid] = useState(null);
+  const [loadError, setLoadError] = useState(false);
+  const requestRef = useRef(0);
+
+  const uid = user?.uid;
+  // Only the first load shows placeholders; later refreshes happen quietly.
+  const loadingData = Boolean(uid) && loadedUid !== uid;
 
   const refreshReadingData = useCallback(async () => {
-    if (!user?.uid) {
-      setBooks([]);
-      setSessions([]);
-      setGoals([]);
-      setUnlockedMap({});
-      setLoadingData(false);
-      return;
-    }
+    if (!uid) return;
 
-    setLoadingData(true);
+    const requestId = ++requestRef.current;
     try {
-      const uid = user.uid;
-
       const [booksSnap, sessionsSnap, goalsSnap, achSnap] = await Promise.all([
         getDocs(query(collection(db, "books"), where("userId", "==", uid))),
         getDocs(query(collection(db, "readingSessions"), where("userId", "==", uid))),
         getDocs(query(collection(db, "readingGoals"), where("userId", "==", uid))),
         getDocs(query(collection(db, "achievements"), where("userId", "==", uid)))
       ]);
+
+      // A newer request (or another user) has replaced this one.
+      if (requestId !== requestRef.current) return;
 
       const loadedBooks = booksSnap.docs
         .map((d) => ({ id: d.id, ...d.data() }))
@@ -81,14 +82,18 @@ export function ReadingProvider({ children }) {
       setSessions(loadedSessions);
       setGoals(loadedGoals);
       setUnlockedMap(achMap);
+      setLoadError(false);
+      setLoadedUid(uid);
     } catch (error) {
       console.error("Error loading reading data from Firestore:", error);
-    } finally {
-      setLoadingData(false);
+      if (requestId !== requestRef.current) return;
+      setLoadError(true);
     }
-  }, [user?.uid]);
+  }, [uid]);
 
   useEffect(() => {
+    // State is only set after the network request finishes, never synchronously.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     refreshReadingData();
   }, [refreshReadingData]);
 
@@ -168,7 +173,7 @@ export function ReadingProvider({ children }) {
 
   // Synchronize computed stats with `users/{uid}` in Firestore
   useEffect(() => {
-    if (!user?.uid || loadingData) return;
+    if (!uid || loadingData || userProfile?.uid !== uid) return;
 
     const prevStats = userProfile?.stats || {};
     const hasChanged =
@@ -182,7 +187,7 @@ export function ReadingProvider({ children }) {
 
     if (!hasChanged) return;
 
-    const userRef = doc(db, "users", user.uid);
+    const userRef = doc(db, "users", uid);
     updateDoc(userRef, {
       stats: {
         totalBooks: metrics.totalBooks,
@@ -200,8 +205,9 @@ export function ReadingProvider({ children }) {
       console.error("Failed to sync user stats:", err);
     });
   }, [
-    user?.uid,
+    uid,
     loadingData,
+    userProfile?.uid,
     userProfile?.stats,
     metrics.currentStreak,
     metrics.longestStreak,
@@ -230,11 +236,11 @@ export function ReadingProvider({ children }) {
 
   // Persist newly unlocked achievements to Firestore & trigger notification
   useEffect(() => {
-    if (!user?.uid || loadingData) return;
+    if (!uid || loadingData) return;
 
     achievements.forEach(async (ach) => {
       if (ach.isUnlocked && !unlockedMap[ach.key]) {
-        const docId = `${user.uid}_${ach.key}`;
+        const docId = `${uid}_${ach.key}`;
         const unlockedDateStr = getTodayStr();
 
         // Optimistically update local map so we don't duplicate notifications
@@ -247,7 +253,7 @@ export function ReadingProvider({ children }) {
           await setDoc(
             doc(db, "achievements", docId),
             {
-              userId: user.uid,
+              userId: uid,
               achievementKey: ach.key,
               title: ach.title,
               description: ach.description,
@@ -258,7 +264,7 @@ export function ReadingProvider({ children }) {
           );
 
           showToast({
-            title: `Achievement Unlocked: ${ach.title}`,
+            title: `New award: ${ach.title}`,
             message: ach.description,
             type: "achievement",
             duration: 5500
@@ -268,7 +274,7 @@ export function ReadingProvider({ children }) {
         }
       }
     });
-  }, [achievements, unlockedMap, user?.uid, loadingData, showToast]);
+  }, [achievements, unlockedMap, uid, loadingData, showToast]);
 
   const getDailyChartSeries = useCallback(
     (daysCount = 7) => {
@@ -300,6 +306,7 @@ export function ReadingProvider({ children }) {
     streakData,
     metrics,
     loadingData,
+    loadError,
     refreshReadingData,
     getDailyChartSeries,
     preferences: userProfile?.preferences || {

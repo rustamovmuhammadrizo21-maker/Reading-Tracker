@@ -187,7 +187,7 @@ export default function CalendarPage() {
         books.find((b) => b.id === deletingSession.bookId) || null;
       await deleteReadingSession(deletingSession, associatedBook);
       showToast({
-        title: "Session Removed",
+        title: "Deleted",
         message: "Calendar activity and book progress updated.",
         type: "info"
       });
@@ -195,7 +195,7 @@ export default function CalendarPage() {
       await refreshReadingData();
     } catch (err) {
       showToast({
-        title: "Error Deleting Session",
+        title: "Could not delete",
         message: err.message || "Failed to delete reading session.",
         type: "error"
       });
@@ -259,15 +259,15 @@ export default function CalendarPage() {
       {/* Page Header */}
       <div className="page-header">
         <div>
-          <h1 className="page-title">Reading Calendar & Streak</h1>
+          <h1 className="page-title">Calendar</h1>
           <p className="page-subtitle">
-            Visualize your daily reading consistency, streak records, and session logs by date
+            Press any day to see what you read
           </p>
         </div>
 
         <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
           <Button variant="secondary" onClick={handleJumpToToday}>
-            Jump to Today
+            Today
           </Button>
           <Button variant="primary" icon={Plus} onClick={handleAddSessionForDay}>
             Log for {formatReadableDate(selectedDateStr, { shortMonth: true })}
@@ -325,7 +325,7 @@ export default function CalendarPage() {
         <GlassCard padding="20px">
           <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "10px" }}>
             <span style={{ fontSize: "0.78rem", color: "#94A3B8", fontWeight: 600 }}>
-              MONTHLY VOLUME
+              THIS MONTH
             </span>
             <FileText size={18} color="#A0BDDB" />
           </div>
@@ -357,7 +357,7 @@ export default function CalendarPage() {
                 {MONTH_NAMES[viewMonth]} {viewYear}
               </h2>
               <p style={{ fontSize: "0.82rem", color: "#94A3B8", marginTop: "2px" }}>
-                Select any day to inspect or log reading sessions
+                Press a day to see or add reading
               </p>
             </div>
 
@@ -614,7 +614,7 @@ export default function CalendarPage() {
               icon={Plus}
               onClick={handleAddSessionForDay}
             >
-              Add Session
+              Add reading
             </Button>
           </div>
 
@@ -711,7 +711,7 @@ export default function CalendarPage() {
                 marginBottom: "12px"
               }}
             >
-              Sessions on This Date ({selectedDaySessions.length})
+              Reading on this day ({selectedDaySessions.length})
             </div>
 
             {selectedDaySessions.length === 0 ? (
@@ -726,13 +726,13 @@ export default function CalendarPage() {
               >
                 <Sparkles size={22} color="#A0BDDB" style={{ marginBottom: "8px" }} />
                 <div style={{ fontSize: "0.92rem", fontWeight: 600, color: "#FFFFFF" }}>
-                  No reading sessions logged
+                  No reading on this day
                 </div>
                 <p style={{ fontSize: "0.82rem", color: "#94A3B8", margin: "6px 0 14px" }}>
-                  You can log a session for {formatReadableDate(selectedDateStr, { shortMonth: true })} right now.
+                  You can add reading for {formatReadableDate(selectedDateStr, { shortMonth: true })} right now.
                 </p>
                 <Button variant="outline" size="sm" icon={Plus} onClick={handleAddSessionForDay}>
-                  Log Session for This Day
+                  Add reading for this day
                 </Button>
               </div>
             ) : (
@@ -783,7 +783,7 @@ export default function CalendarPage() {
                       <div style={{ display: "flex", gap: "6px" }}>
                         <button
                           onClick={() => handleEditSession(session)}
-                          title="Edit Session"
+                          title="Edit"
                           style={{
                             padding: "6px 8px",
                             borderRadius: "8px",
@@ -797,7 +797,7 @@ export default function CalendarPage() {
                         </button>
                         <button
                           onClick={() => setDeletingSession(session)}
-                          title="Delete Session"
+                          title="Delete"
                           style={{
                             padding: "6px 8px",
                             borderRadius: "8px",
@@ -857,15 +857,15 @@ export default function CalendarPage() {
         isOpen={Boolean(deletingSession)}
         onClose={() => setDeletingSession(null)}
         onConfirm={handleConfirmDelete}
-        title="Delete Session from Calendar"
+        title="Delete this reading?"
         message={
           deletingSession
-            ? `Delete this ${deletingSession.pagesRead}-page reading session on ${formatReadableDate(
+            ? `Delete this ${deletingSession.pagesRead}-page reading on ${formatReadableDate(
                 deletingSession.dateStr
               )}?`
             : ""
         }
-        confirmLabel="Delete Session"
+        confirmLabel="Delete"
         loading={deleteLoading}
       />
     </div>

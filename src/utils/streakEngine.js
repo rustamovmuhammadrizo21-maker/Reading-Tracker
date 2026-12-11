@@ -141,7 +141,6 @@ export function calculateReadingStreak(sessions = []) {
   const latestSegment = segments[segments.length - 1];
   const lastReadDate = activeDates[activeDates.length - 1];
   const isReadToday = Boolean(dailyMap[todayStr]);
-  const isReadYesterday = Boolean(dailyMap[yesterdayStr]);
 
   let currentStreak = 0;
   let currentStreakStart = null;

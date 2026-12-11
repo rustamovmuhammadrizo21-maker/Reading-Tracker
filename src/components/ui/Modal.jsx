@@ -33,6 +33,9 @@ export default function Modal({ isOpen, onClose, title, subtitle, maxWidth = "54
       <div
         onClick={(e) => e.stopPropagation()}
         className="modal-animate"
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
         style={{
           width: "100%",
           maxWidth,
@@ -63,6 +66,8 @@ export default function Modal({ isOpen, onClose, title, subtitle, maxWidth = "54
             )}
           </div>
           <button
+            type="button"
+            aria-label="Close"
             onClick={onClose}
             style={{
               width: "34px",

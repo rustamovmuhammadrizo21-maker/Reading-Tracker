@@ -1,16 +1,19 @@
+import { lazy } from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
 import ProtectedRoute from "./components/layout/ProtectedRoute";
 import AppLayout from "./components/layout/AppLayout";
 import { ReadingProvider } from "./context/ReadingContext";
 import AuthPage from "./pages/AuthPage";
 import DashboardPage from "./pages/DashboardPage";
-import LibraryPage from "./pages/LibraryPage";
-import SessionsPage from "./pages/SessionsPage";
-import CalendarPage from "./pages/CalendarPage";
-import GoalsPage from "./pages/GoalsPage";
-import AnalyticsPage from "./pages/AnalyticsPage";
-import AchievementsPage from "./pages/AchievementsPage";
-import ProfilePage from "./pages/ProfilePage";
+
+// Loaded only when the page is opened, so the first visit is fast.
+const LibraryPage = lazy(() => import("./pages/LibraryPage"));
+const SessionsPage = lazy(() => import("./pages/SessionsPage"));
+const CalendarPage = lazy(() => import("./pages/CalendarPage"));
+const GoalsPage = lazy(() => import("./pages/GoalsPage"));
+const AnalyticsPage = lazy(() => import("./pages/AnalyticsPage"));
+const AchievementsPage = lazy(() => import("./pages/AchievementsPage"));
+const ProfilePage = lazy(() => import("./pages/ProfilePage"));
 
 export default function App() {
   return (

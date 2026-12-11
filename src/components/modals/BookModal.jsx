@@ -1,69 +1,58 @@
-import { useState, useEffect } from "react";
-import { Star, BookOpen } from "lucide-react";
+import { useState } from "react";
+import { Star } from "lucide-react";
 import Modal from "../ui/Modal";
 import InputField from "../ui/InputField";
 import Button from "../ui/Button";
 import { BOOK_STATUSES, BOOK_GENRES } from "../../services/bookService";
 import { getTodayStr } from "../../utils/dateUtils";
 
-const INITIAL_FORM = {
-  title: "",
-  author: "",
-  coverUrl: "",
-  genre: "Fiction",
-  publicationYear: "",
-  totalPages: "",
-  currentPage: "0",
-  status: "currently_reading",
-  startDate: getTodayStr(),
-  completionDate: "",
-  rating: 0,
-  notes: ""
-};
+function getInitialForm(book) {
+  return {
+    title: book?.title || "",
+    author: book?.author || "",
+    coverUrl: book?.coverUrl || "",
+    genre: book?.genre || "Other",
+    publicationYear: book?.publicationYear || "",
+    totalPages: String(book?.totalPages || ""),
+    currentPage: String(book?.currentPage || 0),
+    status: book?.status || "currently_reading",
+    startDate: book?.startDate || "",
+    completionDate: book?.completionDate || "",
+    rating: Number(book?.rating) || 0,
+    notes: book?.notes || ""
+  };
+}
 
-export default function BookModal({ isOpen, onClose, onSave, initialBook = null }) {
-  const [form, setForm] = useState(INITIAL_FORM);
+function BookForm({ onClose, onSave, initialBook }) {
+  const [form, setForm] = useState(() => getInitialForm(initialBook));
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    if (initialBook) {
-      setForm({
-        title: initialBook.title || "",
-        author: initialBook.author || "",
-        coverUrl: initialBook.coverUrl || "",
-        genre: initialBook.genre || "Fiction",
-        publicationYear: initialBook.publicationYear || "",
-        totalPages: String(initialBook.totalPages || ""),
-        currentPage: String(initialBook.currentPage || 0),
-        status: initialBook.status || "currently_reading",
-        startDate: initialBook.startDate || "",
-        completionDate: initialBook.completionDate || "",
-        rating: Number(initialBook.rating) || 0,
-        notes: initialBook.notes || ""
-      });
-    } else {
-      setForm({ ...INITIAL_FORM, startDate: getTodayStr() });
-    }
-    setError("");
-  }, [initialBook, isOpen]);
+  // A new book only needs the choices that make sense for it.
+  const statuses = initialBook
+    ? BOOK_STATUSES
+    : BOOK_STATUSES.filter((s) => s.value !== "on_hold");
 
-  const handleChange = (field, value) => {
+  const set = (name, value) => setForm((prev) => ({ ...prev, [name]: value }));
+  const field = (name) => ({
+    value: form[name],
+    onChange: (e) => set(name, e.target.value)
+  });
+
+  const handleStatus = (status) => {
     setForm((prev) => {
-      const updated = { ...prev, [field]: value };
-
-      if (field === "status") {
-        if (value === "completed" && prev.totalPages) {
-          updated.currentPage = String(prev.totalPages);
-          if (!prev.completionDate) updated.completionDate = getTodayStr();
-        } else if (value === "want_to_read") {
-          updated.currentPage = "0";
-        } else if (value === "currently_reading" && !prev.startDate) {
-          updated.startDate = getTodayStr();
+      const next = { ...prev, status };
+      if (status === "completed") {
+        next.completionDate = prev.completionDate || getTodayStr();
+      } else {
+        next.completionDate = "";
+        // A finished book sits on its last page, which would mark it finished
+        // again on save, so re-opening it starts from the beginning.
+        if (initialBook?.status === "completed" && prev.status === "completed") {
+          next.currentPage = "0";
         }
       }
-
-      return updated;
+      return next;
     });
   };
 
@@ -75,268 +64,88 @@ export default function BookModal({ isOpen, onClose, onSave, initialBook = null 
       await onSave(form);
       onClose();
     } catch (err) {
-      setError(err.message || "Failed to save book.");
-    } finally {
+      setError(err.message || "Something went wrong. Please try again.");
       setSaving(false);
     }
   };
 
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      title={initialBook ? "Edit Book Details" : "Add Book to Library"}
-      subtitle={
-        initialBook
-          ? "Update reading progress, status, or personal notes"
-          : "Add a new book to your personal collection"
-      }
-      maxWidth="640px"
-    >
-      <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-        {error && (
-          <div
-            style={{
-              padding: "11px 14px",
-              borderRadius: "10px",
-              background: "rgba(248, 113, 113, 0.12)",
-              border: "1px solid rgba(248, 113, 113, 0.3)",
-              color: "#FCA5A5",
-              fontSize: "0.85rem"
-            }}
-          >
-            {error}
-          </div>
-        )}
+    <form onSubmit={handleSubmit} className="form">
+      {error && <div className="form-error" role="alert">{error}</div>}
 
-        {/* Top Row: Cover Preview + Title & Author */}
-        <div style={{ display: "flex", gap: "18px", alignItems: "flex-start", flexWrap: "wrap" }}>
-          <div
-            style={{
-              width: "92px",
-              height: "134px",
-              borderRadius: "12px",
-              background: "linear-gradient(145deg, rgba(160, 189, 219, 0.18), rgba(8, 8, 19, 0.9))",
-              border: "1px solid rgba(160, 189, 219, 0.3)",
-              overflow: "hidden",
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              justifyContent: "center",
-              flexShrink: 0,
-              textAlign: "center",
-              padding: "8px"
-            }}
-          >
-            {form.coverUrl ? (
-              <img
-                src={form.coverUrl}
-                alt="Cover preview"
-                style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "8px" }}
-                onError={(e) => {
-                  e.currentTarget.style.display = "none";
-                }}
-              />
-            ) : (
-              <>
-                <BookOpen size={22} color="#A0BDDB" />
-                <span
-                  style={{
-                    fontSize: "0.68rem",
-                    color: "#94A3B8",
-                    marginTop: "6px",
-                    lineHeight: 1.2
-                  }}
-                >
-                  {form.title ? form.title.slice(0, 22) : "Book Cover"}
-                </span>
-              </>
+      <InputField label="Book name" placeholder="Atomic Habits" autoFocus={!initialBook} required {...field("title")} />
+      <InputField label="Author" placeholder="James Clear" required {...field("author")} />
+      <InputField label="How many pages does it have?" type="number" min="1" max="50000" placeholder="320" required {...field("totalPages")} />
+
+      <fieldset className="form-group">
+        <legend>Are you reading it now?</legend>
+        <div className="chips">
+          {statuses.map((s) => (
+            <button
+              key={s.value}
+              type="button"
+              aria-pressed={form.status === s.value}
+              className={`chip${form.status === s.value ? " is-active" : ""}`}
+              onClick={() => handleStatus(s.value)}
+            >
+              {s.label}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+
+      {(form.status === "currently_reading" || form.status === "on_hold") && (
+        <InputField
+          label="What page are you on?"
+          type="number"
+          min="0"
+          max={form.totalPages || undefined}
+          {...field("currentPage")}
+        />
+      )}
+
+      <details className="more">
+        <summary>More details (optional)</summary>
+        <div className="more-body">
+          <div className="form-grid">
+            <InputField label="Type of book" as="select" options={BOOK_GENRES.map((g) => ({ value: g, label: g }))} {...field("genre")} />
+            <InputField label="Year published" type="number" {...field("publicationYear")} />
+            <InputField label="Started on" type="date" {...field("startDate")} />
+            {form.status === "completed" && (
+              <InputField label="Finished on" type="date" {...field("completionDate")} />
             )}
           </div>
-
-          <div style={{ flex: 1, minWidth: "240px", display: "flex", flexDirection: "column", gap: "12px" }}>
-            <InputField
-              label="Book Title"
-              placeholder="e.g., Atomic Habits"
-              value={form.title}
-              onChange={(e) => handleChange("title", e.target.value)}
-              required
-            />
-            <InputField
-              label="Author"
-              placeholder="e.g., James Clear"
-              value={form.author}
-              onChange={(e) => handleChange("author", e.target.value)}
-              required
-            />
+          <InputField label="Cover picture link" placeholder="https://..." {...field("coverUrl")} />
+          <div>
+            <div className="field-label">Your rating</div>
+            {[1, 2, 3, 4, 5].map((n) => (
+              <button
+                key={n}
+                type="button"
+                className="star-btn"
+                aria-label={`${n} of 5 stars`}
+                aria-pressed={form.rating === n}
+                onClick={() => set("rating", form.rating === n ? 0 : n)}
+              >
+                <Star size={24} fill={n <= form.rating ? "currentColor" : "none"} />
+              </button>
+            ))}
           </div>
+          <InputField label="Notes" as="textarea" rows={3} {...field("notes")} />
         </div>
+      </details>
 
-        {/* Genre, Status, Publication Year */}
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))",
-            gap: "12px"
-          }}
-        >
-          <InputField
-            label="Reading Status"
-            as="select"
-            value={form.status}
-            onChange={(e) => handleChange("status", e.target.value)}
-            options={BOOK_STATUSES}
-          />
-          <InputField
-            label="Category / Genre"
-            as="select"
-            value={form.genre}
-            onChange={(e) => handleChange("genre", e.target.value)}
-            options={BOOK_GENRES.map((g) => ({ value: g, label: g }))}
-          />
-          <InputField
-            label="Publication Year (Optional)"
-            type="number"
-            placeholder="e.g., 2018"
-            value={form.publicationYear}
-            onChange={(e) => handleChange("publicationYear", e.target.value)}
-          />
-        </div>
+      <Button type="submit" size="lg" fullWidth disabled={saving}>
+        {saving ? "Saving..." : initialBook ? "Save" : "Add book"}
+      </Button>
+    </form>
+  );
+}
 
-        {/* Pages & Cover Image URL */}
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))",
-            gap: "12px"
-          }}
-        >
-          <InputField
-            label="Total Pages"
-            type="number"
-            min="1"
-            placeholder="e.g., 320"
-            value={form.totalPages}
-            onChange={(e) => handleChange("totalPages", e.target.value)}
-            required
-          />
-          <InputField
-            label="Current Page"
-            type="number"
-            min="0"
-            max={form.totalPages || undefined}
-            placeholder="0"
-            value={form.currentPage}
-            onChange={(e) => handleChange("currentPage", e.target.value)}
-          />
-          <InputField
-            label="Cover Image URL (Optional)"
-            placeholder="https://..."
-            value={form.coverUrl}
-            onChange={(e) => handleChange("coverUrl", e.target.value)}
-          />
-        </div>
-
-        {/* Dates */}
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-            gap: "12px"
-          }}
-        >
-          <InputField
-            label="Start Date"
-            type="date"
-            value={form.startDate}
-            onChange={(e) => handleChange("startDate", e.target.value)}
-          />
-          <InputField
-            label="Completion Date"
-            type="date"
-            value={form.completionDate}
-            onChange={(e) => handleChange("completionDate", e.target.value)}
-          />
-        </div>
-
-        {/* Rating Selector */}
-        <div>
-          <label
-            style={{
-              display: "block",
-              fontSize: "0.82rem",
-              fontWeight: 500,
-              color: "#CBD5E1",
-              marginBottom: "6px"
-            }}
-          >
-            Personal Rating ({form.rating} / 5)
-          </label>
-          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-            {[1, 2, 3, 4, 5].map((starValue) => {
-              const active = starValue <= form.rating;
-              return (
-                <button
-                  key={starValue}
-                  type="button"
-                  onClick={() =>
-                    handleChange("rating", form.rating === starValue ? 0 : starValue)
-                  }
-                  style={{
-                    background: "rgba(8, 8, 19, 0.7)",
-                    border: active
-                      ? "1px solid rgba(160, 189, 219, 0.5)"
-                      : "1px solid rgba(255, 255, 255, 0.08)",
-                    borderRadius: "10px",
-                    padding: "8px 10px",
-                    cursor: "pointer",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "4px",
-                    color: active ? "#A0BDDB" : "#64748B"
-                  }}
-                >
-                  <Star
-                    size={16}
-                    fill={active ? "#A0BDDB" : "transparent"}
-                    color={active ? "#A0BDDB" : "#64748B"}
-                  />
-                  <span style={{ fontSize: "0.78rem", fontWeight: 600 }}>{starValue}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Personal Notes */}
-        <InputField
-          label="Personal Notes & Key Takeaways"
-          as="textarea"
-          rows={3}
-          placeholder="Write your thoughts, favorite quotes, or chapter reflections..."
-          value={form.notes}
-          onChange={(e) => handleChange("notes", e.target.value)}
-        />
-
-        {/* Modal Footer */}
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "flex-end",
-            gap: "10px",
-            marginTop: "6px",
-            paddingTop: "14px",
-            borderTop: "1px solid rgba(255, 255, 255, 0.08)"
-          }}
-        >
-          <Button variant="secondary" onClick={onClose} disabled={saving}>
-            Cancel
-          </Button>
-          <Button variant="primary" type="submit" disabled={saving}>
-            {saving ? "Saving..." : initialBook ? "Save Changes" : "Add Book"}
-          </Button>
-        </div>
-      </form>
+export default function BookModal({ isOpen, onClose, onSave, initialBook = null }) {
+  return (
+    <Modal isOpen={isOpen} onClose={onClose} title={initialBook ? "Edit book" : "Add a book"} maxWidth="480px">
+      <BookForm onClose={onClose} onSave={onSave} initialBook={initialBook} />
     </Modal>
   );
 }

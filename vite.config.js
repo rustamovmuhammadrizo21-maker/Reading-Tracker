@@ -10,24 +10,13 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
-          if (id.includes("node_modules")) {
-            if (id.includes("firebase")) {
-              return "firebase-vendor";
-            }
-            if (id.includes("recharts")) {
-              return "charts-vendor";
-            }
-            if (id.includes("lucide-react")) {
-              return "icons-vendor";
-            }
-            if (
-              id.includes("react") ||
-              id.includes("react-dom") ||
-              id.includes("react-router")
-            ) {
-              return "react-vendor";
-            }
+          const pkg = id.match(/node_modules[\\/]((?:@[^\\/]+[\\/])?[^\\/]+)/)?.[1];
+          if (!pkg) return;
+          if (/^@?firebase/.test(pkg)) return "firebase-vendor";
+          if (/^(react|react-dom|react-router|react-router-dom|scheduler)$/.test(pkg)) {
+            return "react-vendor";
           }
+          // Charts are left out: they load only with the Statistics page.
         }
       }
     }

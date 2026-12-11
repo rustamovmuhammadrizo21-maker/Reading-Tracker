@@ -1,16 +1,41 @@
-# React + Vite
+# Reading Tracker
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A simple website that remembers which page you stopped on and shows how much you read.
 
-Currently, two official plugins are available:
+**Live site:** https://reading-tracker-d387c.web.app
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## How to use it
 
-## React Compiler
+1. **Add a book** - its name, author and number of pages.
+2. **Read.**
+3. **Press "Add reading"** and write what page you are on now.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+The site counts your pages, your days in a row, your goals and your awards.
 
-## Expanding the ESLint configuration
+## Built with
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+React, Vite, Firebase (Authentication and Firestore), Recharts.
+
+## Run it on your computer
+
+```
+npm install
+npm run dev
+```
+
+| Command | What it does |
+|---|---|
+| `npm run lint` | Checks the code for mistakes |
+| `npm run build` | Prepares the site in `dist/` |
+| `npx firebase deploy` | Publishes the site |
+
+## Where things are
+
+| Folder | What is inside |
+|---|---|
+| `src/pages` | One file per page |
+| `src/components` | Buttons, forms and menus |
+| `src/context` | Sign-in and reading data shared by all pages |
+| `src/services` | Saving to and deleting from Firestore |
+| `src/utils` | Streak, awards and book progress calculations |
+| `firestore.rules` | Who can see which data |

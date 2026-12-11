@@ -10,10 +10,10 @@ import { db } from "../config/firebase";
 import { getTodayStr } from "../utils/dateUtils";
 
 export const BOOK_STATUSES = [
-  { value: "currently_reading", label: "Currently Reading" },
-  { value: "want_to_read", label: "Want to Read" },
-  { value: "completed", label: "Completed" },
-  { value: "on_hold", label: "On Hold" }
+  { value: "currently_reading", label: "Reading now" },
+  { value: "want_to_read", label: "Want to read" },
+  { value: "completed", label: "Finished" },
+  { value: "on_hold", label: "Paused" }
 ];
 
 export const BOOK_GENRES = [

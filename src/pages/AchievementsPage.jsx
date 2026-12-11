@@ -97,9 +97,9 @@ export default function AchievementsPage() {
       {/* Page Header */}
       <div className="page-header">
         <div>
-          <h1 className="page-title">Achievements & Milestones</h1>
+          <h1 className="page-title">Awards</h1>
           <p className="page-subtitle">
-            Track your reading mastery, unlocked honors, and progress toward long-term literary milestones
+            Rewards you earn by reading
           </p>
         </div>
 
@@ -160,7 +160,7 @@ export default function AchievementsPage() {
                     letterSpacing: "0.08em"
                   }}
                 >
-                  Reader Mastery • Tier {masteryStatus?.level || 1}
+                  Level {masteryStatus?.level || 1}
                 </div>
                 <h2 style={{ fontSize: "1.45rem", fontWeight: 700, color: "#FFFFFF", marginTop: "2px" }}>
                   {masteryStatus?.title || "Initiate Reader"}
@@ -189,7 +189,7 @@ export default function AchievementsPage() {
               }}
             >
               <span style={{ color: "#CBD5E1", fontWeight: 500 }}>
-                Progress toward next mastery tier
+                Progress to the next level
               </span>
               <span style={{ color: "#A0BDDB", fontWeight: 700 }}>
                 {masteryStatus?.tierProgress || 0}%
@@ -243,7 +243,7 @@ export default function AchievementsPage() {
                     }}
                   >
                     <Target size={14} />
-                    <span>Next Milestone in Reach</span>
+                    <span>Your next award</span>
                   </span>
                   <span
                     style={{
@@ -318,10 +318,10 @@ export default function AchievementsPage() {
             >
               <Trophy size={28} color="#34D399" />
               <h3 style={{ fontSize: "1.15rem", fontWeight: 700, color: "#FFFFFF" }}>
-                All Milestones Unlocked!
+                All awards earned!
               </h3>
               <p style={{ fontSize: "0.85rem", color: "#94A3B8" }}>
-                You have achieved every single reading milestone in the catalog.
+                You have earned every award!
               </p>
             </div>
           )}
@@ -343,10 +343,10 @@ export default function AchievementsPage() {
           <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
             {[
               { id: "all", label: `All (${achievements.length})` },
-              { id: "unlocked", label: `Unlocked (${unlockedCount})` },
+              { id: "unlocked", label: `Earned (${unlockedCount})` },
               {
                 id: "locked",
-                label: `In Progress (${achievements.length - unlockedCount})`
+                label: `Not yet (${achievements.length - unlockedCount})`
               }
             ].map((tab) => {
               const active = statusFilter === tab.id;

@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   User,
@@ -9,12 +9,6 @@ import {
   ShieldCheck,
   Download,
   LogOut,
-  BookOpen,
-  CheckCircle2,
-  FileText,
-  Clock,
-  Flame,
-  Trophy,
   Save,
   KeyRound,
   Crown
@@ -29,7 +23,7 @@ import InputField from "../components/ui/InputField";
 import Skeleton from "../components/ui/Skeleton";
 import { formatReadableDate, getTodayStr } from "../utils/dateUtils";
 
-export default function ProfilePage() {
+function ProfileContent() {
   const {
     user,
     userProfile,
@@ -46,25 +40,28 @@ export default function ProfilePage() {
     achievements,
     masteryStatus,
     metrics,
-    preferences,
-    loadingData
+    preferences
   } = useReading();
 
   const { showToast } = useToast();
   const navigate = useNavigate();
 
   // 1. Personal Profile Form State
-  const [displayName, setDisplayName] = useState("");
-  const [photoURL, setPhotoURL] = useState("");
-  const [bio, setBio] = useState("");
+  const [displayName, setDisplayName] = useState(
+    userProfile?.displayName ||
+      user?.displayName ||
+      (user?.email ? user.email.split("@")[0] : "Reader")
+  );
+  const [photoURL, setPhotoURL] = useState(userProfile?.photoURL || user?.photoURL || "");
+  const [bio, setBio] = useState(userProfile?.bio || "");
   const [savingProfile, setSavingProfile] = useState(false);
 
   // 2. Reading Preferences Form State
-  const [favoriteGenre, setFavoriteGenre] = useState("Fiction");
-  const [dailyPageGoal, setDailyPageGoal] = useState("30");
-  const [weeklyPageGoal, setWeeklyPageGoal] = useState("210");
-  const [monthlyPageGoal, setMonthlyPageGoal] = useState("900");
-  const [yearlyBookGoal, setYearlyBookGoal] = useState("20");
+  const [favoriteGenre, setFavoriteGenre] = useState(preferences?.favoriteGenre || "Fiction");
+  const [dailyPageGoal, setDailyPageGoal] = useState(String(preferences?.dailyPageGoal || 30));
+  const [weeklyPageGoal, setWeeklyPageGoal] = useState(String(preferences?.weeklyPageGoal || 210));
+  const [monthlyPageGoal, setMonthlyPageGoal] = useState(String(preferences?.monthlyPageGoal || 900));
+  const [yearlyBookGoal, setYearlyBookGoal] = useState(String(preferences?.yearlyBookGoal || 20));
   const [savingPrefs, setSavingPrefs] = useState(false);
 
   // 3. Password Management State
@@ -72,29 +69,6 @@ export default function ProfilePage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [updatingPassword, setUpdatingPassword] = useState(false);
   const [sendingResetEmail, setSendingResetEmail] = useState(false);
-
-  useEffect(() => {
-    setDisplayName(
-      userProfile?.displayName ||
-        user?.displayName ||
-        (user?.email ? user.email.split("@")[0] : "Reader")
-    );
-    setPhotoURL(userProfile?.photoURL || user?.photoURL || "");
-    setBio(userProfile?.bio || "");
-  }, [userProfile, user]);
-
-  useEffect(() => {
-    setFavoriteGenre(preferences?.favoriteGenre || "Fiction");
-    setDailyPageGoal(String(preferences?.dailyPageGoal || 30));
-    setWeeklyPageGoal(String(preferences?.weeklyPageGoal || 210));
-    setMonthlyPageGoal(String(preferences?.monthlyPageGoal || 900));
-    setYearlyBookGoal(String(preferences?.yearlyBookGoal || 20));
-  }, [preferences]);
-
-  const unlockedAchievementsCount = useMemo(
-    () => achievements.filter((a) => a.isUnlocked).length,
-    [achievements]
-  );
 
   const initials = useMemo(() => {
     const clean = (displayName || "R").trim();
@@ -104,13 +78,6 @@ export default function ProfilePage() {
     }
     return clean.slice(0, 2).toUpperCase();
   }, [displayName]);
-
-  const formatReadingHours = (totalMins) => {
-    const mins = Number(totalMins) || 0;
-    const h = Math.floor(mins / 60);
-    const m = mins % 60;
-    return h > 0 ? `${h}h ${m}m` : `${m}m`;
-  };
 
   // Handler: Save Profile Identity
   const handleSaveProfile = async (e) => {
@@ -287,39 +254,23 @@ export default function ProfilePage() {
     navigate("/auth");
   };
 
-  if (loadingData) {
-    return (
-      <div>
-        <div className="page-header">
-          <Skeleton height="56px" width="280px" />
-          <Skeleton height="44px" width="180px" />
-        </div>
-        <Skeleton height="160px" style={{ marginBottom: "24px" }} />
-        <div className="grid-2col">
-          <Skeleton height="420px" />
-          <Skeleton height="420px" />
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div>
       {/* Page Header */}
       <div className="page-header">
         <div>
-          <h1 className="page-title">Profile & Settings</h1>
+          <h1 className="page-title">Settings</h1>
           <p className="page-subtitle">
-            Manage your personal identity, reading preferences, lifetime statistics, and account security
+            Your name, goals and password
           </p>
         </div>
 
         <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
           <Button variant="secondary" icon={Download} onClick={handleExportData}>
-            Export Backup (.JSON)
+            Download my data
           </Button>
           <Button variant="danger" icon={LogOut} onClick={handleSignOut}>
-            Sign Out
+            Sign out
           </Button>
         </div>
       </div>
@@ -447,102 +398,8 @@ export default function ProfilePage() {
             </div>
           </div>
 
-          {/* Mastery XP Pill */}
-          <div
-            style={{
-              padding: "14px 18px",
-              borderRadius: "16px",
-              background: "rgba(8, 8, 19, 0.65)",
-              border: "1px solid rgba(255, 255, 255, 0.08)",
-              textAlign: "right"
-            }}
-          >
-            <div style={{ fontSize: "0.74rem", color: "#94A3B8", fontWeight: 600 }}>
-              LIFETIME MASTERY XP
-            </div>
-            <div style={{ fontSize: "1.45rem", fontWeight: 700, color: "#A0BDDB", marginTop: "2px" }}>
-              {masteryStatus?.earnedPoints?.toLocaleString() || 0} XP
-            </div>
-            <div style={{ fontSize: "0.76rem", color: "#64748B" }}>
-              Tier {masteryStatus?.level || 1} Reader
-            </div>
-          </div>
         </div>
       </GlassCard>
-
-      {/* 2. Personal Reading Statistics Summary */}
-      <div className="kpi-grid" style={{ marginBottom: "28px" }}>
-        {[
-          {
-            label: "Total Books",
-            value: metrics.totalBooks,
-            sub: `${metrics.currentlyReading} currently reading`,
-            icon: BookOpen
-          },
-          {
-            label: "Completed Books",
-            value: metrics.completedBooks,
-            sub: `${metrics.yearlyCompletedBooks} finished this year`,
-            icon: CheckCircle2
-          },
-          {
-            label: "Total Pages Read",
-            value: metrics.totalPagesRead.toLocaleString(),
-            sub: "Verified lifetime pages",
-            icon: FileText
-          },
-          {
-            label: "Total Reading Time",
-            value: formatReadingHours(metrics.totalMinutesRead),
-            sub: `${metrics.totalMinutesRead.toLocaleString()} total mins`,
-            icon: Clock
-          },
-          {
-            label: "Longest Streak",
-            value: `${metrics.longestStreak} days`,
-            sub: `Current: ${metrics.currentStreak} days`,
-            icon: Flame
-          },
-          {
-            label: "Achievements",
-            value: `${unlockedAchievementsCount} / ${achievements.length}`,
-            sub: "Milestones unlocked",
-            icon: Trophy
-          }
-        ].map((stat) => {
-          const Icon = stat.icon;
-          return (
-            <GlassCard key={stat.label} padding="18px 20px">
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  marginBottom: "8px"
-                }}
-              >
-                <span
-                  style={{
-                    fontSize: "0.75rem",
-                    fontWeight: 600,
-                    color: "#94A3B8",
-                    textTransform: "uppercase"
-                  }}
-                >
-                  {stat.label}
-                </span>
-                <Icon size={17} color="#A0BDDB" />
-              </div>
-              <div style={{ fontSize: "1.6rem", fontWeight: 700, color: "#FFFFFF" }}>
-                {stat.value}
-              </div>
-              <div style={{ fontSize: "0.78rem", color: "#A0BDDB", marginTop: "4px" }}>
-                {stat.sub}
-              </div>
-            </GlassCard>
-          );
-        })}
-      </div>
 
       {/* 3. Two-Column Settings Forms */}
       <div className="grid-2col">
@@ -557,7 +414,7 @@ export default function ProfilePage() {
                   Personal Profile
                 </h3>
                 <p style={{ fontSize: "0.82rem", color: "#94A3B8" }}>
-                  Update your public display name, avatar image URL, and reader bio
+                  What should we call you?
                 </p>
               </div>
             </div>
@@ -567,7 +424,7 @@ export default function ProfilePage() {
               style={{ display: "flex", flexDirection: "column", gap: "16px" }}
             >
               <InputField
-                label="Display Name / Username"
+                label="Your name"
                 placeholder="e.g., Muhammadrizo Rustamov"
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
@@ -575,14 +432,14 @@ export default function ProfilePage() {
               />
 
               <InputField
-                label="Profile Picture URL (Optional)"
+                label="Picture link (optional)"
                 placeholder="https://images.unsplash.com/..."
                 value={photoURL}
                 onChange={(e) => setPhotoURL(e.target.value)}
               />
 
               <InputField
-                label="Reader Bio & Motto (Optional)"
+                label="About you (optional)"
                 as="textarea"
                 rows={3}
                 placeholder="Share your reading philosophy, favorite authors, or current focus..."
@@ -622,7 +479,7 @@ export default function ProfilePage() {
               style={{ display: "flex", flexDirection: "column", gap: "16px" }}
             >
               <InputField
-                label="Preferred Reading Category"
+                label="Favorite type of book"
                 as="select"
                 value={favoriteGenre}
                 onChange={(e) => setFavoriteGenre(e.target.value)}
@@ -637,7 +494,7 @@ export default function ProfilePage() {
                 }}
               >
                 <InputField
-                  label="Daily Page Target"
+                  label="Pages per day"
                   type="number"
                   min="1"
                   value={dailyPageGoal}
@@ -645,7 +502,7 @@ export default function ProfilePage() {
                   required
                 />
                 <InputField
-                  label="Weekly Page Target"
+                  label="Pages per week"
                   type="number"
                   min="1"
                   value={weeklyPageGoal}
@@ -653,7 +510,7 @@ export default function ProfilePage() {
                   required
                 />
                 <InputField
-                  label="Monthly Page Target"
+                  label="Pages per month"
                   type="number"
                   min="1"
                   value={monthlyPageGoal}
@@ -661,7 +518,7 @@ export default function ProfilePage() {
                   required
                 />
                 <InputField
-                  label="Annual Book Target"
+                  label="Books per year"
                   type="number"
                   min="1"
                   value={yearlyBookGoal}
@@ -804,7 +661,7 @@ export default function ProfilePage() {
                 Download Full Data Backup
               </Button>
               <Button variant="danger" icon={LogOut} onClick={handleSignOut}>
-                Sign Out of Account
+                Sign out of Account
               </Button>
             </div>
           </GlassCard>
@@ -812,4 +669,28 @@ export default function ProfilePage() {
       </div>
     </div>
   );
+}
+
+export default function ProfilePage() {
+  const { userProfile } = useAuth();
+  const { loadingData } = useReading();
+
+  if (loadingData) {
+    return (
+      <div>
+        <div className="page-header">
+          <Skeleton height="56px" width="280px" />
+          <Skeleton height="44px" width="180px" />
+        </div>
+        <Skeleton height="160px" style={{ marginBottom: "24px" }} />
+        <div className="grid-2col">
+          <Skeleton height="420px" />
+          <Skeleton height="420px" />
+        </div>
+      </div>
+    );
+  }
+
+  // Re-mount once the profile arrives so the form starts with the saved values.
+  return <ProfileContent key={userProfile?.uid || "pending"} />;
 }

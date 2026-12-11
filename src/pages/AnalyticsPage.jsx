@@ -243,9 +243,9 @@ export default function AnalyticsPage() {
       {/* Page Header & Timeframe Filters */}
       <div className="page-header">
         <div>
-          <h1 className="page-title">Reading Analytics</h1>
+          <h1 className="page-title">Statistics</h1>
           <p className="page-subtitle">
-            Deep performance insights, velocity trends, and productivity patterns from your reading data
+            How much you have read
           </p>
         </div>
 
@@ -262,9 +262,9 @@ export default function AnalyticsPage() {
           }}
         >
           {[
-            { id: "weekly", label: "Weekly (7D)" },
-            { id: "monthly", label: "Monthly (30D)" },
-            { id: "yearly", label: `Yearly (${selectedYear})` }
+            { id: "weekly", label: "7 days" },
+            { id: "monthly", label: "30 days" },
+            { id: "yearly", label: `Year ${selectedYear}` }
           ].map((tab) => {
             const active = timeframe === tab.id;
             return (
@@ -295,7 +295,7 @@ export default function AnalyticsPage() {
         <GlassCard padding="20px">
           <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "10px" }}>
             <span style={{ fontSize: "0.76rem", color: "#94A3B8", fontWeight: 600 }}>
-              BOOKS COMPLETED
+              BOOKS FINISHED
             </span>
             <BookCheck size={18} color="#A0BDDB" />
           </div>
@@ -310,7 +310,7 @@ export default function AnalyticsPage() {
         <GlassCard padding="20px">
           <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "10px" }}>
             <span style={{ fontSize: "0.76rem", color: "#94A3B8", fontWeight: 600 }}>
-              TOTAL PAGES READ
+              PAGES READ
             </span>
             <FileText size={18} color="#A0BDDB" />
           </div>
@@ -325,7 +325,7 @@ export default function AnalyticsPage() {
         <GlassCard padding="20px">
           <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "10px" }}>
             <span style={{ fontSize: "0.76rem", color: "#94A3B8", fontWeight: 600 }}>
-              TOTAL READING TIME
+              TIME SPENT READING
             </span>
             <Clock size={18} color="#A0BDDB" />
           </div>
@@ -370,7 +370,7 @@ export default function AnalyticsPage() {
         <GlassCard padding="20px">
           <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "10px" }}>
             <span style={{ fontSize: "0.76rem", color: "#94A3B8", fontWeight: 600 }}>
-              READING VELOCITY
+              READING SPEED
             </span>
             <Gauge size={18} color="#A0BDDB" />
           </div>
@@ -520,11 +520,11 @@ export default function AnalyticsPage() {
               </div>
             </GlassCard>
 
-            {/* Most Productive Reading Days (By Weekday) */}
+            {/* Your best days of the week (By Weekday) */}
             <GlassCard padding="24px">
               <div style={{ marginBottom: "20px" }}>
                 <h3 style={{ fontSize: "1.12rem", fontWeight: 700, color: "#FFFFFF" }}>
-                  Most Productive Reading Days
+                  Your best days of the week
                 </h3>
                 <p style={{ fontSize: "0.82rem", color: "#94A3B8", marginTop: "2px" }}>
                   Cumulative pages read by day of the week (Peak day:{" "}
@@ -596,10 +596,10 @@ export default function AnalyticsPage() {
               >
                 <div>
                   <h3 style={{ fontSize: "1.1rem", fontWeight: 700, color: "#FFFFFF" }}>
-                    Reading Volume by Category
+                    What you read
                   </h3>
                   <p style={{ fontSize: "0.82rem", color: "#94A3B8", marginTop: "2px" }}>
-                    Distribution of books and pages across genres in your library
+                    Your books by type
                   </p>
                 </div>
                 <Layers size={18} color="#A0BDDB" />
@@ -607,7 +607,7 @@ export default function AnalyticsPage() {
 
               {genreDistribution.length === 0 ? (
                 <p style={{ fontSize: "0.88rem", color: "#94A3B8" }}>
-                  Add books to your library to see genre analytics.
+                  Add books to your library to see this chart.
                 </p>
               ) : (
                 <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
@@ -678,7 +678,7 @@ export default function AnalyticsPage() {
               >
                 <div>
                   <h3 style={{ fontSize: "1.1rem", fontWeight: 700, color: "#FFFFFF" }}>
-                    Peak Reading Days Leaderboard
+                    Your best reading days
                   </h3>
                   <p style={{ fontSize: "0.82rem", color: "#94A3B8", marginTop: "2px" }}>
                     Your highest-volume single reading days on record
@@ -689,7 +689,7 @@ export default function AnalyticsPage() {
 
               {topReadingDates.length === 0 ? (
                 <p style={{ fontSize: "0.88rem", color: "#94A3B8" }}>
-                  No reading sessions logged yet.
+                  Nothing here yet.
                 </p>
               ) : (
                 <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>

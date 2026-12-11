@@ -61,7 +61,7 @@ export default function AuthPage() {
         setSuccessMsg("Password reset link has been sent to your email inbox.");
       } else if (mode === "register") {
         if (!displayName.trim()) {
-          setErrorMsg("Please enter your full name or username.");
+          setErrorMsg("Please enter your name.");
           setSubmitting(false);
           return;
         }
@@ -114,20 +114,20 @@ export default function AuthPage() {
             </div>
             <div>
               <div style={styles.brandName}>Reading Tracker</div>
-              <div style={styles.brandTag}>PERSONAL READING ANALYTICS</div>
+              <div style={styles.brandTag}>YOUR READING DIARY</div>
             </div>
           </div>
 
           <div style={styles.heroContent}>
             <div style={styles.pillBadge}>
               <Sparkles size={14} color="#A0BDDB" />
-              <span>Designed for Mindful Readers</span>
+              <span>Simple to use</span>
             </div>
             <h1 style={styles.heroTitle}>
-              Build lasting reading habits with clarity and precision.
+              Read more. Remember where you stopped.
             </h1>
             <p style={styles.heroDescription}>
-              Organize your personal library, log daily reading sessions, maintain your reading streak, and visualize your progress through interactive analytics.
+              It takes just one minute a day.
             </p>
 
             <div style={styles.featureList}>
@@ -136,8 +136,8 @@ export default function AuthPage() {
                   <Flame size={18} color="#A0BDDB" />
                 </div>
                 <div>
-                  <div style={styles.featureTitle}>Timezone-Safe Streak Engine</div>
-                  <div style={styles.featureSub}>Track consecutive reading days without losing progress.</div>
+                  <div style={styles.featureTitle}>1. Add your book</div>
+                  <div style={styles.featureSub}>Write its name and number of pages.</div>
                 </div>
               </div>
 
@@ -146,8 +146,8 @@ export default function AuthPage() {
                   <Calendar size={18} color="#A0BDDB" />
                 </div>
                 <div>
-                  <div style={styles.featureTitle}>Interactive Reading Calendar</div>
-                  <div style={styles.featureSub}>Inspect daily page counts, session durations, and history.</div>
+                  <div style={styles.featureTitle}>2. Save your page after reading</div>
+                  <div style={styles.featureSub}>We remember it for you.</div>
                 </div>
               </div>
 
@@ -156,15 +156,15 @@ export default function AuthPage() {
                   <BarChart3 size={18} color="#A0BDDB" />
                 </div>
                 <div>
-                  <div style={styles.featureTitle}>Deep Performance Analytics</div>
-                  <div style={styles.featureSub}>Measure reading velocity, goals, and milestone achievements.</div>
+                  <div style={styles.featureTitle}>3. Watch your progress grow</div>
+                  <div style={styles.featureSub}>See how many pages and days you have read.</div>
                 </div>
               </div>
             </div>
           </div>
 
           <div style={styles.showcaseFooter}>
-            <span>Cloud-Synced • Private Library • Real-Time Analytics</span>
+            <span>Only you can see your books in the app.</span>
           </div>
         </div>
 
@@ -177,8 +177,8 @@ export default function AuthPage() {
               {mode === "reset" && "Reset your password"}
             </h2>
             <p style={styles.formSubtitle}>
-              {mode === "login" && "Sign in to access your personal library and reading analytics."}
-              {mode === "register" && "Start tracking your books, reading sessions, and goals today."}
+              {mode === "login" && "Sign in to continue reading."}
+              {mode === "register" && "It takes less than a minute."}
               {mode === "reset" && "Enter your email and we will send you a password recovery link."}
             </p>
           </div>

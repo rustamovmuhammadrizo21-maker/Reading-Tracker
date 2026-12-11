@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, useCallback } from "react";
+import { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 import {
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
@@ -22,6 +22,9 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [userProfile, setUserProfile] = useState(null);
   const [loading, setLoading] = useState(true);
+  // While true, register() is creating the profile, so the auth listener must not
+  // create one first (it would not know the chosen name yet).
+  const registeringRef = useRef(false);
 
   const refreshProfile = useCallback(async (uid) => {
     const targetUid = uid || user?.uid;
@@ -41,6 +44,7 @@ export function AuthProvider({ children }) {
       try {
         if (firebaseUser) {
           setUser(firebaseUser);
+          if (registeringRef.current) return;
           const profile = await ensureUserDocument(firebaseUser);
           setUserProfile(profile);
         } else {
@@ -60,12 +64,16 @@ export function AuthProvider({ children }) {
   // Register with Email, Password, and Display Name
   const register = async (email, password, displayName) => {
     const cleanName = (displayName || "").trim() || "Reader";
-    const credential = await createUserWithEmailAndPassword(auth, email.trim(), password);
-    await updateProfile(credential.user, { displayName: cleanName });
-    const profile = await ensureUserDocument(credential.user, { displayName: cleanName });
-    setUser({ ...credential.user, displayName: cleanName });
-    setUserProfile(profile);
-    return credential.user;
+    registeringRef.current = true;
+    try {
+      const credential = await createUserWithEmailAndPassword(auth, email.trim(), password);
+      await updateProfile(credential.user, { displayName: cleanName });
+      const profile = await ensureUserDocument(credential.user, { displayName: cleanName });
+      setUserProfile(profile);
+      return credential.user;
+    } finally {
+      registeringRef.current = false;
+    }
   };
 
   // Sign In with Email and Password

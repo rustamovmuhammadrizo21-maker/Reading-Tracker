@@ -1,8 +1,10 @@
 import { useState, useMemo } from "react";
+import { useOutletContext } from "react-router-dom";
 import {
   BookOpen,
   Plus,
   Search,
+  SlidersHorizontal,
   LayoutGrid,
   List as ListIcon,
   Star,
@@ -32,28 +34,28 @@ import BookModal from "../components/modals/BookModal";
 
 const STATUS_META = {
   currently_reading: {
-    label: "Currently Reading",
+    label: "Reading now",
     color: "#A0BDDB",
     bg: "rgba(160, 189, 219, 0.14)",
     border: "rgba(160, 189, 219, 0.35)",
     icon: Clock
   },
   want_to_read: {
-    label: "Want to Read",
+    label: "Want to read",
     color: "#CBD5E1",
     bg: "rgba(255, 255, 255, 0.06)",
     border: "rgba(255, 255, 255, 0.14)",
     icon: Bookmark
   },
   completed: {
-    label: "Completed",
+    label: "Finished",
     color: "#34D399",
     bg: "rgba(52, 211, 153, 0.12)",
     border: "rgba(52, 211, 153, 0.3)",
     icon: CheckCircle2
   },
   on_hold: {
-    label: "On Hold",
+    label: "Paused",
     color: "#FBBF24",
     bg: "rgba(251, 191, 36, 0.12)",
     border: "rgba(251, 191, 36, 0.3)",
@@ -65,6 +67,8 @@ export default function LibraryPage() {
   const { user } = useAuth();
   const { books, loadingData, refreshReadingData } = useReading();
   const { showToast } = useToast();
+  const { openReading } = useOutletContext();
+  const [showFilters, setShowFilters] = useState(false);
 
   // Filters & Layout State
   const [statusFilter, setStatusFilter] = useState("all");
@@ -144,15 +148,15 @@ export default function LibraryPage() {
     if (editingBook) {
       await updateBookInFirestore(editingBook.id, formData);
       showToast({
-        title: "Book Updated",
-        message: `"${formData.title}" has been updated in your library.`,
+        title: "Book saved",
+        message: `"${formData.title}" was saved.`,
         type: "success"
       });
     } else {
       await createBookInFirestore(user.uid, formData);
       showToast({
         title: "Book Added",
-        message: `"${formData.title}" was added to your personal library.`,
+        message: `"${formData.title}" is now in My Books.`,
         type: "success"
       });
     }
@@ -204,13 +208,13 @@ export default function LibraryPage() {
       {/* Header */}
       <div className="page-header">
         <div>
-          <h1 className="page-title">Personal Library</h1>
+          <h1 className="page-title">My Books</h1>
           <p className="page-subtitle">
-            Organize your books, monitor page progress, and curate your reading notes
+            All your books in one place
           </p>
         </div>
         <Button variant="primary" icon={Plus} onClick={handleOpenAdd}>
-          Add New Book
+          Add a book
         </Button>
       </div>
 
@@ -224,9 +228,11 @@ export default function LibraryPage() {
         }}
       >
         {[
-          { key: "all", label: "All Books" },
+          { key: "all", label: "All" },
           ...BOOK_STATUSES.map((s) => ({ key: s.value, label: s.label }))
-        ].map((tab) => {
+        ]
+          .filter((tab) => tab.key === "all" || tab.key === statusFilter || statusCounts[tab.key] > 0)
+          .map((tab) => {
           const active = statusFilter === tab.key;
           return (
             <button
@@ -272,7 +278,7 @@ export default function LibraryPage() {
       </div>
 
       {/* Search, Genre Filter, Sort & Layout Switcher */}
-      <GlassCard padding="16px 20px" style={{ marginBottom: "24px" }}>
+      {books.length > 5 && <GlassCard padding="16px 20px" style={{ marginBottom: "24px" }}>
         <div
           style={{
             display: "flex",
@@ -297,22 +303,31 @@ export default function LibraryPage() {
             <input
               type="text"
               className="ui-input"
-              placeholder="Search by title, author, genre, or notes..."
+              placeholder="Find a book"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               style={{ paddingLeft: "40px" }}
             />
           </div>
 
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={SlidersHorizontal}
+            onClick={() => setShowFilters((v) => !v)}
+          >
+            {showFilters ? "Hide filters" : "Filters"}
+          </Button>
+
           {/* Controls */}
-          <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+          {showFilters && <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
             <select
               className="ui-select"
               style={{ width: "auto", minWidth: "155px" }}
               value={genreFilter}
               onChange={(e) => setGenreFilter(e.target.value)}
             >
-              <option value="all">All Genres</option>
+              <option value="all">All types</option>
               {BOOK_GENRES.map((g) => (
                 <option key={g} value={g}>
                   {g}
@@ -326,11 +341,11 @@ export default function LibraryPage() {
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
             >
-              <option value="recent">Sort: Recently Updated</option>
-              <option value="title">Sort: Title (A–Z)</option>
-              <option value="progress">Sort: Progress %</option>
-              <option value="rating">Sort: Highest Rated</option>
-              <option value="pages">Sort: Total Pages</option>
+              <option value="recent">Newest first</option>
+              <option value="title">Name (A–Z)</option>
+              <option value="progress">Most read</option>
+              <option value="rating">Best rated</option>
+              <option value="pages">Longest</option>
             </select>
 
             {/* Grid / List Toggle */}
@@ -378,21 +393,21 @@ export default function LibraryPage() {
                 <ListIcon size={16} />
               </button>
             </div>
-          </div>
+          </div>}
         </div>
-      </GlassCard>
+      </GlassCard>}
 
       {/* Books Display */}
       {filteredBooks.length === 0 ? (
         <EmptyState
           icon={BookOpen}
-          title={books.length === 0 ? "Your Personal Library is Empty" : "No Matching Books Found"}
+          title={books.length === 0 ? "No books yet" : "No books found"}
           description={
             books.length === 0
-              ? "Add your first book to begin tracking your reading sessions, page progress, and personal notes."
-              : "Try clearing your search query or switching the active status/genre filters."
+              ? "Add the book you are reading now to get started."
+              : "Try another word or show all books."
           }
-          actionLabel={books.length === 0 ? "Add Your First Book" : "Reset Filters"}
+          actionLabel={books.length === 0 ? "Add my first book" : "Show all books"}
           onAction={() => {
             if (books.length === 0) {
               handleOpenAdd();
@@ -408,7 +423,7 @@ export default function LibraryPage() {
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fill, minmax(310px, 1fr))",
+            gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 310px), 1fr))",
             gap: "20px"
           }}
         >
@@ -618,9 +633,13 @@ export default function LibraryPage() {
                       borderTop: "1px solid rgba(255, 255, 255, 0.06)"
                     }}
                   >
-                    <span style={{ fontSize: "0.75rem", color: "#64748B" }}>
-                      {book.publicationYear ? `Published ${book.publicationYear}` : "Personal Library"}
-                    </span>
+                    {book.status === "completed" ? (
+                      <span className="muted">Finished 🎉</span>
+                    ) : (
+                      <Button size="sm" icon={Plus} onClick={() => openReading(book.id)}>
+                        {book.status === "want_to_read" ? "Start reading" : "Add reading"}
+                      </Button>
+                    )}
                     <div style={{ display: "flex", gap: "8px" }}>
                       <button
                         onClick={() => handleOpenEdit(book)}
@@ -815,10 +834,10 @@ export default function LibraryPage() {
         isOpen={Boolean(deletingBook)}
         onClose={() => setDeletingBook(null)}
         onConfirm={handleConfirmDelete}
-        title="Delete Book from Library"
+        title="Delete this book?"
         message={
           deletingBook
-            ? `Are you sure you want to permanently remove "${deletingBook.title}" from your personal library?`
+            ? `"${deletingBook.title}" will be deleted forever. Your reading history will stay.`
             : ""
         }
         confirmLabel="Delete Book"

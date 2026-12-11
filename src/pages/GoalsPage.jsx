@@ -80,16 +80,6 @@ export default function GoalsPage() {
   const [deletingGoal, setDeletingGoal] = useState(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
 
-  // Sync Core Targets Form with User Preferences
-  useEffect(() => {
-    setCoreForm({
-      dailyPageGoal: Number(preferences?.dailyPageGoal) || 30,
-      weeklyPageGoal: Number(preferences?.weeklyPageGoal) || 210,
-      monthlyPageGoal: Number(preferences?.monthlyPageGoal) || 900,
-      yearlyBookGoal: Number(preferences?.yearlyBookGoal) || 20
-    });
-  }, [preferences]);
-
   // Evaluate all custom goals against live Firestore data
   const evaluatedGoals = useMemo(() => {
     return goals.map((g) => evaluateGoalProgress(g, books, sessions));
@@ -210,6 +200,16 @@ export default function GoalsPage() {
   };
 
   // Open Create / Edit Custom Goal Modal
+  const handleOpenCoreTargets = () => {
+    setCoreForm({
+      dailyPageGoal: Number(preferences?.dailyPageGoal) || 30,
+      weeklyPageGoal: Number(preferences?.weeklyPageGoal) || 210,
+      monthlyPageGoal: Number(preferences?.monthlyPageGoal) || 900,
+      yearlyBookGoal: Number(preferences?.yearlyBookGoal) || 20
+    });
+    setCoreModalOpen(true);
+  };
+
   const handleOpenCreateGoal = () => {
     const defaultDates = getDefaultDatesForGoalType("monthly_pages");
     setEditingGoal(null);
@@ -331,21 +331,21 @@ export default function GoalsPage() {
       {/* Page Header */}
       <div className="page-header">
         <div>
-          <h1 className="page-title">Reading Goals</h1>
+          <h1 className="page-title">Goals</h1>
           <p className="page-subtitle">
-            Set daily, weekly, monthly, yearly, and custom milestones to stay consistent
+            How much do you want to read?
           </p>
         </div>
         <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
           <Button
             variant="secondary"
             icon={Settings2}
-            onClick={() => setCoreModalOpen(true)}
+            onClick={handleOpenCoreTargets}
           >
-            Modify Core Targets
+            Change my goals
           </Button>
           <Button variant="primary" icon={Plus} onClick={handleOpenCreateGoal}>
-            Create Custom Goal
+            Add a special goal
           </Button>
         </div>
       </div>
@@ -363,11 +363,11 @@ export default function GoalsPage() {
           <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
             <Sparkles size={16} color="#A0BDDB" />
             <h2 style={{ fontSize: "1.1rem", fontWeight: 700, color: "#FFFFFF" }}>
-              Core Habit Targets
+              My goals
             </h2>
           </div>
           <span style={{ fontSize: "0.8rem", color: "#94A3B8" }}>
-            Automatically synced with Dashboard & Calendar
+            
           </span>
         </div>
 
@@ -543,7 +543,7 @@ export default function GoalsPage() {
                 ? "Create a custom reading goal for a specific month, book challenge, or study sprint to track dedicated progress."
                 : "Switch tabs above or create a new custom reading goal."
             }
-            actionLabel="Create Custom Goal"
+            actionLabel="Add a special goal"
             onAction={handleOpenCreateGoal}
           />
         ) : (

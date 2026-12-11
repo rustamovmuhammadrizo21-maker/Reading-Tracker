@@ -189,7 +189,7 @@ export function evaluateGoalProgress(goal, books = [], sessions = []) {
   const targetValue = Math.max(1, Number(goal.targetValue) || 1);
   const todayStr = getTodayStr();
 
-  let currentValue = 0;
+  let currentValue;
 
   if (goal.metric === "books") {
     currentValue = books.filter((b) => {

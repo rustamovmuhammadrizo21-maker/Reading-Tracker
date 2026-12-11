@@ -3,9 +3,6 @@ import {
   Clock,
   Plus,
   Search,
-  BookOpen,
-  FileText,
-  Gauge,
   Calendar,
   Edit3,
   Trash2
@@ -33,22 +30,6 @@ export default function SessionsPage() {
   const [editingSession, setEditingSession] = useState(null);
   const [deletingSession, setDeletingSession] = useState(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
-
-  // Summary KPIs
-  const sessionStats = useMemo(() => {
-    const totalSessions = sessions.length;
-    const totalPages = sessions.reduce((s, item) => s + (Number(item.pagesRead) || 0), 0);
-    const totalMinutes = sessions.reduce((s, item) => s + (Number(item.durationMinutes) || 0), 0);
-    const avgPagesPerHour =
-      totalMinutes > 0 ? Math.round((totalPages / totalMinutes) * 60) : 0;
-
-    return {
-      totalSessions,
-      totalPages,
-      totalMinutes,
-      avgPagesPerHour
-    };
-  }, [sessions]);
 
   // Filtered and Sorted Sessions
   const filteredSessions = useMemo(() => {
@@ -99,8 +80,8 @@ export default function SessionsPage() {
       const associatedBook = books.find((b) => b.id === deletingSession.bookId) || null;
       await deleteReadingSession(deletingSession, associatedBook);
       showToast({
-        title: "Session Deleted",
-        message: "Reading session removed and book progress adjusted.",
+        title: "Deleted",
+        message: "Your book progress was updated too.",
         type: "info"
       });
       setDeletingSession(null);
@@ -116,24 +97,12 @@ export default function SessionsPage() {
     }
   };
 
-  const formatDuration = (mins) => {
-    const m = Number(mins) || 0;
-    const h = Math.floor(m / 60);
-    const rem = m % 60;
-    return h > 0 ? `${h}h ${rem}m` : `${rem}m`;
-  };
-
   if (loadingData) {
     return (
       <div>
         <div className="page-header">
           <Skeleton height="56px" width="280px" />
           <Skeleton height="44px" width="180px" />
-        </div>
-        <div className="kpi-grid">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} height="115px" />
-          ))}
         </div>
         <Skeleton height="320px" />
       </div>
@@ -145,81 +114,18 @@ export default function SessionsPage() {
       {/* Header */}
       <div className="page-header">
         <div>
-          <h1 className="page-title">Reading Sessions</h1>
+          <h1 className="page-title">History</h1>
           <p className="page-subtitle">
-            Log daily reading sessions to automatically update book progress, streaks, and analytics
+            Everything you have read
           </p>
         </div>
         <Button variant="primary" icon={Plus} onClick={handleOpenNew}>
-          Log Reading Session
+          Add reading
         </Button>
       </div>
 
-      {/* KPI Summary Cards */}
-      <div className="kpi-grid">
-        <GlassCard padding="20px">
-          <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "10px" }}>
-            <span style={{ fontSize: "0.78rem", color: "#94A3B8", fontWeight: 600 }}>
-              TOTAL SESSIONS
-            </span>
-            <BookOpen size={18} color="#A0BDDB" />
-          </div>
-          <div style={{ fontSize: "1.8rem", fontWeight: 700 }}>
-            {sessionStats.totalSessions}
-          </div>
-          <div style={{ fontSize: "0.8rem", color: "#A0BDDB", marginTop: "4px" }}>
-            Recorded reading logs
-          </div>
-        </GlassCard>
-
-        <GlassCard padding="20px">
-          <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "10px" }}>
-            <span style={{ fontSize: "0.78rem", color: "#94A3B8", fontWeight: 600 }}>
-              PAGES LOGGED
-            </span>
-            <FileText size={18} color="#A0BDDB" />
-          </div>
-          <div style={{ fontSize: "1.8rem", fontWeight: 700 }}>
-            {sessionStats.totalPages.toLocaleString()}
-          </div>
-          <div style={{ fontSize: "0.8rem", color: "#A0BDDB", marginTop: "4px" }}>
-            Across all sessions
-          </div>
-        </GlassCard>
-
-        <GlassCard padding="20px">
-          <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "10px" }}>
-            <span style={{ fontSize: "0.78rem", color: "#94A3B8", fontWeight: 600 }}>
-              TOTAL FOCUS TIME
-            </span>
-            <Clock size={18} color="#A0BDDB" />
-          </div>
-          <div style={{ fontSize: "1.8rem", fontWeight: 700 }}>
-            {formatDuration(sessionStats.totalMinutes)}
-          </div>
-          <div style={{ fontSize: "0.8rem", color: "#A0BDDB", marginTop: "4px" }}>
-            {sessionStats.totalMinutes.toLocaleString()} minutes spent reading
-          </div>
-        </GlassCard>
-
-        <GlassCard padding="20px">
-          <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "10px" }}>
-            <span style={{ fontSize: "0.78rem", color: "#94A3B8", fontWeight: 600 }}>
-              READING PACE
-            </span>
-            <Gauge size={18} color="#A0BDDB" />
-          </div>
-          <div style={{ fontSize: "1.8rem", fontWeight: 700 }}>
-            {sessionStats.avgPagesPerHour} <span style={{ fontSize: "1rem" }}>pgs/hr</span>
-          </div>
-          <div style={{ fontSize: "0.8rem", color: "#A0BDDB", marginTop: "4px" }}>
-            Average reading velocity
-          </div>
-        </GlassCard>
-      </div>
-
       {/* Filter & Search Bar */}
-      <GlassCard padding="16px 20px" style={{ marginBottom: "24px" }}>
+      {sessions.length > 5 && <GlassCard padding="16px 20px" style={{ marginBottom: "24px" }}>
         <div
           style={{
             display: "flex",
@@ -243,7 +149,7 @@ export default function SessionsPage() {
             <input
               type="text"
               className="ui-input"
-              placeholder="Search sessions by book title, notes, or date..."
+              placeholder="Find by book or note"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               style={{ paddingLeft: "40px" }}
@@ -257,7 +163,7 @@ export default function SessionsPage() {
               value={bookFilter}
               onChange={(e) => setBookFilter(e.target.value)}
             >
-              <option value="all">All Books</option>
+              <option value="all">All books</option>
               {books.map((b) => (
                 <option key={b.id} value={b.id}>
                   {b.title}
@@ -271,36 +177,31 @@ export default function SessionsPage() {
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
             >
-              <option value="newest">Sort: Newest First</option>
-              <option value="oldest">Sort: Oldest First</option>
-              <option value="pages">Sort: Most Pages Read</option>
-              <option value="duration">Sort: Longest Duration</option>
+              <option value="newest">Newest first</option>
+              <option value="oldest">Oldest first</option>
+              <option value="pages">Most pages</option>
+              <option value="duration">Longest time</option>
             </select>
           </div>
         </div>
-      </GlassCard>
+      </GlassCard>}
 
       {/* Sessions Feed */}
       {filteredSessions.length === 0 ? (
         <EmptyState
           icon={Clock}
-          title={sessions.length === 0 ? "No Reading Sessions Recorded Yet" : "No Matching Sessions"}
+          title={sessions.length === 0 ? "Nothing here yet" : "Nothing found"}
           description={
             sessions.length === 0
-              ? "Log your first reading session to start building your reading streak and tracking daily page velocity."
-              : "Try adjusting your search or book filter."
+              ? "After you read, press Add reading and it will show up here."
+              : "Try another word or book."
           }
-          actionLabel="Log Reading Session"
+          actionLabel="Add reading"
           onAction={handleOpenNew}
         />
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
           {filteredSessions.map((session) => {
-            const pace =
-              session.durationMinutes > 0
-                ? Math.round((session.pagesRead / session.durationMinutes) * 60)
-                : 0;
-
             return (
               <GlassCard key={session.id} interactive padding="18px 22px">
                 <div
@@ -377,7 +278,7 @@ export default function SessionsPage() {
                         fontSize: "0.84rem"
                       }}
                     >
-                      {session.durationMinutes} mins ({pace} pgs/hr)
+                      {session.durationMinutes} min
                     </div>
 
                     <button
@@ -399,7 +300,7 @@ export default function SessionsPage() {
 
                     <button
                       onClick={() => setDeletingSession(session)}
-                      title="Delete Session"
+                      title="Delete"
                       style={{
                         padding: "8px 10px",
                         borderRadius: "9px",
@@ -433,13 +334,13 @@ export default function SessionsPage() {
         isOpen={Boolean(deletingSession)}
         onClose={() => setDeletingSession(null)}
         onConfirm={handleConfirmDelete}
-        title="Delete Reading Session"
+        title="Delete this reading?"
         message={
           deletingSession
-            ? `Are you sure you want to delete this ${deletingSession.pagesRead}-page session for "${deletingSession.bookTitle}"? The book's current page progress will be rolled back accordingly.`
+            ? `Your reading of ${deletingSession.pagesRead} pages of "${deletingSession.bookTitle}" will be deleted, and your place in the book will be updated.`
             : ""
         }
-        confirmLabel="Delete Session"
+        confirmLabel="Delete"
         loading={deleteLoading}
       />
     </div>
