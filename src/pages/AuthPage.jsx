@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { formatAuthError } from "../services/userService";
+import OwnerCredit from "../components/ui/OwnerCredit";
 
 export default function AuthPage() {
   const { user, login, register, loginWithGoogle, resetPassword } = useAuth();
@@ -164,7 +165,7 @@ export default function AuthPage() {
           </div>
 
           <div style={styles.showcaseFooter}>
-            <span>Only you can see your books in the app.</span>
+            <OwnerCredit compact />
           </div>
         </div>
 

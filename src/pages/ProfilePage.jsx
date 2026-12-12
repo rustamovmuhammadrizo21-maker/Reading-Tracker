@@ -21,6 +21,7 @@ import GlassCard from "../components/ui/GlassCard";
 import Button from "../components/ui/Button";
 import InputField from "../components/ui/InputField";
 import Skeleton from "../components/ui/Skeleton";
+import OwnerCredit from "../components/ui/OwnerCredit";
 import { formatReadableDate, getTodayStr } from "../utils/dateUtils";
 
 function ProfileContent() {
@@ -667,6 +668,10 @@ function ProfileContent() {
           </GlassCard>
         </div>
       </div>
+
+      <GlassCard padding="24px" style={{ marginTop: "24px" }}>
+        <OwnerCredit />
+      </GlassCard>
     </div>
   );
 }

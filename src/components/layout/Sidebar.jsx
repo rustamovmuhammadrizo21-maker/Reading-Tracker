@@ -4,6 +4,7 @@ import { NAV_ITEMS } from "../../config/navigation";
 import { useAuth } from "../../context/AuthContext";
 import { useReading } from "../../context/ReadingContext";
 import Button from "../ui/Button";
+import OwnerCredit from "../ui/OwnerCredit";
 
 export default function Sidebar({ onAddReading }) {
   const { user, userProfile, logout } = useAuth();
@@ -50,6 +51,7 @@ export default function Sidebar({ onAddReading }) {
       </div>
 
       <div className="side-footer">
+        <OwnerCredit compact />
         <Link to="/calendar" className="side-streak">
           <Flame size={17} />
           <span>{streak > 0 ? `${streak} ${streak === 1 ? "day" : "days"} in a row` : "Read today to start a streak"}</span>

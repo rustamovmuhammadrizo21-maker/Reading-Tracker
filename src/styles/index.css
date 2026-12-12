@@ -400,3 +400,45 @@ h1, h2, h3, h4, .font-display {
   .cover { width: 72px; height: 106px; }
   .page-title { font-size: 1.45rem; }
 }
+
+/* ---------- Site owner ---------- */
+.owner-credit { display: flex; flex-direction: column; gap: 6px; }
+.owner-label { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); }
+.owner-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; }
+.owner-name { display: inline-flex; flex-wrap: wrap; column-gap: 0.32em; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 1.35rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; }
+.owner-credit.is-compact .owner-name { font-size: 1.02rem; }
+.owner-word { display: inline-flex; white-space: nowrap; }
+.owner-letter {
+  display: inline-block;
+  background: linear-gradient(100deg, #ffffff 20%, var(--accent-frozen) 42%, #e0ecf8 50%, var(--accent-frozen) 58%, #ffffff 80%);
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  opacity: 0;
+  animation:
+    owner-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--i) * 45ms) forwards,
+    owner-shimmer 4.5s ease-in-out calc(var(--i) * 60ms) infinite;
+}
+.owner-name:hover .owner-letter { animation-play-state: running, running; }
+.owner-name:hover .owner-letter:nth-child(odd) { transform: translateY(-2px); transition: transform 0.25s; }
+@keyframes owner-rise {
+  from { opacity: 0; transform: translateY(70%) rotate(8deg); filter: blur(6px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+@keyframes owner-shimmer {
+  0%, 100% { background-position: 100% 0; }
+  50% { background-position: 0% 0; }
+}
+.owner-link {
+  display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px; border-radius: 99px;
+  border: 1px solid var(--accent-frozen-Medium); background: var(--accent-frozen-soft);
+  color: var(--accent-frozen); font-size: 0.82rem; font-weight: 600; text-decoration: none; white-space: nowrap;
+  transition: background var(--transition-fast), transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+.owner-link:hover { background: var(--accent-frozen); color: var(--bg-black-iris); transform: translateY(-1px); box-shadow: 0 6px 18px var(--accent-frozen-glow); }
+.owner-link svg { transition: transform var(--transition-fast); }
+.owner-link:hover svg { transform: translate(2px, -2px); }
+@media (prefers-reduced-motion: reduce) {
+  .owner-letter { animation: none; opacity: 1; background-position: 50% 0; }
+}
