@@ -1,19 +1,22 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { BookOpen, LogOut, Plus, Flame } from "lucide-react";
+import { LogOut, Plus, Flame } from "lucide-react";
 import { NAV_ITEMS } from "../../config/navigation";
 import { useAuth } from "../../context/AuthContext";
 import { useReading } from "../../context/ReadingContext";
 import Button from "../ui/Button";
 import OwnerCredit from "../ui/OwnerCredit";
+import ReadingLogo from "../ui/ReadingLogo";
 
 export default function Sidebar({ onAddReading }) {
   const { user, userProfile, logout } = useAuth();
-  const { metrics } = useReading();
+  const { metrics, preferences } = useReading();
   const { pathname } = useLocation();
   const navigate = useNavigate();
 
   const displayName = userProfile?.displayName || user?.displayName || "Reader";
   const streak = metrics.currentStreak;
+  const dailyGoal = Math.max(1, Number(preferences?.dailyPageGoal) || 30);
+  const todayProgress = (metrics.todayPages || 0) / dailyGoal;
 
   const handleLogout = async () => {
     await logout();
@@ -24,7 +27,7 @@ export default function Sidebar({ onAddReading }) {
     <aside className="app-sidebar">
       <div>
         <div className="brand">
-          <span className="brand-logo"><BookOpen size={20} /></span>
+          <ReadingLogo size={36} progress={todayProgress} />
           <span className="brand-name">Reading Tracker</span>
         </div>
 

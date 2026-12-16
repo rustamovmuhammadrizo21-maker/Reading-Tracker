@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Navigate } from "react-router-dom";
 import {
-  BookOpen,
   Mail,
   Lock,
   User,
@@ -18,6 +17,7 @@ import {
 import { useAuth } from "../context/AuthContext";
 import { formatAuthError } from "../services/userService";
 import OwnerCredit from "../components/ui/OwnerCredit";
+import ReadingLogo from "../components/ui/ReadingLogo";
 
 export default function AuthPage() {
   const { user, login, register, loginWithGoogle, resetPassword } = useAuth();
@@ -110,9 +110,7 @@ export default function AuthPage() {
         {/* Left Showcase Panel */}
         <div style={styles.showcasePanel}>
           <div style={styles.brandRow}>
-            <div style={styles.logoBox}>
-              <BookOpen size={24} color="#080813" />
-            </div>
+            <ReadingLogo size={48} />
             <div>
               <div style={styles.brandName}>Reading Tracker</div>
               <div style={styles.brandTag}>YOUR READING DIARY</div>
@@ -430,16 +428,6 @@ const styles = {
     display: "flex",
     alignItems: "center",
     gap: "14px"
-  },
-  logoBox: {
-    width: "44px",
-    height: "44px",
-    borderRadius: "12px",
-    backgroundColor: "#A0BDDB",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    boxShadow: "0 8px 24px rgba(160, 189, 219, 0.3)"
   },
   brandName: {
     fontFamily: "'Plus Jakarta Sans', sans-serif",
